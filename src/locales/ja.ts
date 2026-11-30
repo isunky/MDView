@@ -92,6 +92,7 @@ export const japanese: Translation = {
   updateUnavailable: '更新機能は Windows デスクトップ版で利用できます。',
   updateTitle: 'ソフトウェアの更新',
   updateSubtitle: 'MDView の新しいバージョンが利用できます。',
+  updateReleaseNotes: 'リリースノート',
   updateChecking: '更新を確認中…',
   updateNoUpdate: 'MDView は最新です',
   updateClose: '閉じる',

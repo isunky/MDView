@@ -92,6 +92,7 @@ export const spanish: Translation = {
   updateUnavailable: 'Las actualizaciones solo están disponibles en la aplicación de escritorio para Windows.',
   updateTitle: 'Actualización de software',
   updateSubtitle: 'Hay una nueva versión de MDView disponible.',
+  updateReleaseNotes: 'Notas de la versión',
   updateChecking: 'Buscando actualizaciones…',
   updateNoUpdate: 'MDView está actualizado',
   updateClose: 'Cerrar',

@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { basename, resolve } from 'node:path'
 
 const options = readOptions(process.argv.slice(2))
-const requiredOptions = ['version', 'tag', 'repository', 'msi', 'signature', 'output']
+const requiredOptions = ['version', 'tag', 'repository', 'msi', 'signature', 'notes-file', 'output']
 
 for (const option of requiredOptions) {
   if (!options[option]) {
@@ -23,10 +23,15 @@ if (!signature) {
   throw new Error('Updater signature file is empty.')
 }
 
+const notes = (await readFile(resolve(options['notes-file']), 'utf8')).trim()
+if (!notes) {
+  throw new Error('Release notes file is empty.')
+}
+
 const msiName = basename(options.msi)
 const manifest = {
   version: options.version,
-  notes: `MDView ${options.version}. See the GitHub release for details.`,
+  notes,
   pub_date: new Date().toISOString(),
   platforms: {
     'windows-x86_64': {
