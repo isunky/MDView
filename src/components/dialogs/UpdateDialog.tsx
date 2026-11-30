@@ -1,9 +1,12 @@
+import { lazy, Suspense } from 'react'
 import { useDialogFocus } from '../../hooks/useDialogFocus'
 import { CircleCheck, Download, ExternalLink, LoaderCircle, RefreshCw, X } from 'lucide-react'
 import { appInfo } from '../../appInfo'
 import type { Translation } from '../../i18n'
 import type { AppDistribution, AppUpdateCandidate, AppUpdateProgress } from '../../platform/appUpdates'
 import type { AppUpdatePhase } from '../../hooks/useAppUpdater'
+
+const ReleaseNotes = lazy(() => import('./ReleaseNotes'))
 
 type UpdateDialogProps = {
   distribution: AppDistribution
@@ -124,7 +127,11 @@ export function UpdateDialog({
                 <dd>{update.version}</dd>
               </div>
             </dl>
-            {update.notes ? <p className="update-notes">{update.notes}</p> : null}
+            {update.notes ? (
+              <Suspense fallback={null}>
+                <ReleaseNotes label={t.updateReleaseNotes} notes={update.notes} />
+              </Suspense>
+            ) : null}
 
             {phase === 'downloading' || phase === 'installing' ? (
               <div className="update-progress" aria-live="polite">

@@ -92,6 +92,7 @@ export const korean: Translation = {
   updateUnavailable: '업데이트 기능은 Windows 데스크톱 앱에서만 사용할 수 있습니다.',
   updateTitle: '소프트웨어 업데이트',
   updateSubtitle: '새로운 MDView 버전을 사용할 수 있습니다.',
+  updateReleaseNotes: '릴리스 노트',
   updateChecking: '업데이트 확인 중…',
   updateNoUpdate: 'MDView가 최신 버전입니다',
   updateClose: '닫기',

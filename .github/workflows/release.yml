@@ -231,6 +231,37 @@ jobs:
           path: release-assets
           merge-multiple: true
 
+      - name: Prepare release notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+          RELEASE_SHA: ${{ needs.prepare.outputs.sha }}
+          PREPARED_NOTES: ${{ needs.prepare.outputs.notes }}
+          SIGNING_NOTES: ${{ needs.prepare.outputs.signing_notes }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            printf '%s\n' "$PREPARED_NOTES" > release-notes.md
+          else
+            gh api "repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
+              --method POST \
+              --field "tag_name=${RELEASE_TAG}" \
+              --field "target_commitish=${RELEASE_SHA}" \
+              --jq '.body // empty' > release-notes.md
+          fi
+
+          if [[ ! -s release-notes.md ]]; then
+            echo "::error::Release notes could not be generated."
+            exit 1
+          fi
+
+          if [[ -n "$SIGNING_NOTES" ]]; then
+            printf '\n\n%s\n' "$SIGNING_NOTES" >> release-notes.md
+          fi
+
       - name: Generate Windows updater manifest
         if: ${{ needs.prepare.outputs.updater_signing_enabled == 'true' }}
         shell: bash
@@ -258,6 +289,7 @@ jobs:
             --repository "$RELEASE_REPOSITORY" \
             --msi "$msi_path" \
             --signature "$signature_path" \
+            --notes-file release-notes.md \
             --output release-assets/latest.json
 
       - name: Publish Windows and macOS installers
@@ -269,8 +301,5 @@ jobs:
           files: |
             release-assets/*
           fail_on_unmatched_files: true
-          generate_release_notes: ${{ github.event_name != 'workflow_dispatch' }}
-          body: |
-            ${{ needs.prepare.outputs.notes }}
-
-            ${{ needs.prepare.outputs.signing_notes }}
+          generate_release_notes: false
+          body_path: release-notes.md

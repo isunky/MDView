@@ -239,6 +239,7 @@ export const traditionalChinese: Translation = {
     updateUnavailable: '自動更新目前僅支援 Windows 桌面應用。',
     updateTitle: '軟體更新',
     updateSubtitle: '發現 MDView 新版本。',
+    updateReleaseNotes: '更新說明',
     updateChecking: '正在檢查更新...',
     updateNoUpdate: 'MDView 已是最新版本',
     updateClose: '關閉',
