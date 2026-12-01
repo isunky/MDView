@@ -1,4 +1,21 @@
 {
+  "chatHtml": { "message": "Share HTML file" },
+  "chatRetry": { "message": "Return to conversation and retry" },
+  "chatExport": { "message": "Open selected answers in MDView" },
+  "chatOpen": { "message": "Open page in MDView" },
+  "chatAnswer": { "message": "Answer" },
+  "chatPrompt": { "message": "Prompt" },
+  "chatInclude": { "message": "Include corresponding prompts" },
+  "chatAll": { "message": "Select all" },
+  "chatPreview": { "message": "Open in MDView" },
+  "chatCancel": { "message": "Cancel" },
+  "chatWorking": { "message": "Collecting…" },
+  "chatChoose": { "message": "Select an answer first." },
+  "chatFailed": { "message": "Could not read this conversation. Reopen the export to retry." },
+  "chatIncomplete": { "message": "Could not verify completeness" },
+  "chatMissing": { "message": "Missing graphic" },
+  "chatPartial": { "message": "Open the available content" },
+  "chatPrint": { "message": "Print / Save PDF" },
   "extensionName": {
     "message": "MDView"
   },

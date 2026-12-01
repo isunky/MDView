@@ -1,4 +1,21 @@
 {
+  "chatHtml": { "message": "HTML ファイルを共有" },
+  "chatRetry": { "message": "会話に戻ってやり直す" },
+  "chatExport": { "message": "選択した回答を MDView で開く" },
+  "chatOpen": { "message": "MDView でページを開く" },
+  "chatAnswer": { "message": "回答" },
+  "chatPrompt": { "message": "質問" },
+  "chatInclude": { "message": "対応する質問を含める" },
+  "chatAll": { "message": "会話をすべて選択" },
+  "chatPreview": { "message": "MDView で開く" },
+  "chatCancel": { "message": "キャンセル" },
+  "chatWorking": { "message": "取得中…" },
+  "chatChoose": { "message": "回答を選択してください。" },
+  "chatFailed": { "message": "読み込めません。もう一度開いてください。" },
+  "chatIncomplete": { "message": "内容の完全性を確認できません" },
+  "chatMissing": { "message": "画像を取得できません" },
+  "chatPartial": { "message": "取得済みの内容だけ開く" },
+  "chatPrint": { "message": "印刷 / PDF として保存" },
   "extensionName": {
     "message": "MDView"
   },

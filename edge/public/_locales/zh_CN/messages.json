@@ -1,4 +1,21 @@
 {
+  "chatHtml": { "message": "分享为单文件 HTML" },
+  "chatRetry": { "message": "返回原对话重试" },
+  "chatExport": { "message": "在 MDView 中打开选中问答" },
+  "chatOpen": { "message": "在 MDView 中打开当前页面" },
+  "chatAnswer": { "message": "回答" },
+  "chatPrompt": { "message": "提问" },
+  "chatInclude": { "message": "附上对应提问" },
+  "chatAll": { "message": "全选当前对话" },
+  "chatPreview": { "message": "在 MDView 中打开" },
+  "chatCancel": { "message": "取消" },
+  "chatWorking": { "message": "正在采集…" },
+  "chatChoose": { "message": "请先选择回答。" },
+  "chatFailed": { "message": "暂时无法读取。请重新打开导出以重试。" },
+  "chatIncomplete": { "message": "无法确认内容完整" },
+  "chatMissing": { "message": "图像未完整捕获" },
+  "chatPartial": { "message": "仅打开已收集的内容" },
+  "chatPrint": { "message": "打印 / 另存为 PDF" },
   "extensionName": {
     "message": "MDView"
   },

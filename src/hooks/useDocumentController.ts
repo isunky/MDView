@@ -31,6 +31,7 @@ type ExternalFileState =
 type DocumentViewMode = 'preview' | 'edit'
 
 type UseDocumentControllerOptions = {
+  initialDocument?: {content:string;title:string}
   fileAccess: FileAccess
   recentFileOpenFailedMessage: string
   fileOperationFailedMessage: string
@@ -46,6 +47,7 @@ type UseDocumentControllerOptions = {
 const DRAFT_SAVE_DELAY_MS = 750
 
 export function useDocumentController({
+  initialDocument,
   fileAccess,
   recentFileOpenFailedMessage,
   fileOperationFailedMessage,
@@ -57,13 +59,14 @@ export function useDocumentController({
   onCloseMenu,
   onViewModeChange,
 }: UseDocumentControllerOptions) {
-  const [markdownDocument, setMarkdownDocument] = useState(createInitialDocument)
+  const [markdownDocument, setMarkdownDocument] = useState(() => initialDocument
+    ? createImportedDocument(initialDocument.content, initialDocument.title) : createInitialDocument())
   const [statusMessage, setStatusMessage] = useState<'saved' | 'opened' | string>('saved')
   const [saveError, setSaveError] = useState<string | null>(null)
   const [recentFiles, setRecentFiles] = useState(loadRecentFiles)
-  const [isWelcomeVisible, setIsWelcomeVisible] = useState(true)
+  const [isWelcomeVisible, setIsWelcomeVisible] = useState(!initialDocument)
   const [isSaving, setIsSaving] = useState(false)
-  const [pendingDraft, setPendingDraft] = useState<RecoverableDraft | null>(loadDocumentDraft)
+  const [pendingDraft, setPendingDraft] = useState<RecoverableDraft | null>(()=>initialDocument ? null : loadDocumentDraft())
   const [isStartupResolved, setIsStartupResolved] = useState(false)
   const [externalFileState, setExternalFileState] = useState<ExternalFileState | null>(null)
   const [failedRecentPaths, setFailedRecentPaths] = useState<string[]>([])
@@ -73,6 +76,7 @@ export function useDocumentController({
   const documentRef = useRef(markdownDocument)
   const [documentSessionId, setDocumentSessionId] = useState(createDocumentDraftId)
   const sessionIdRef = useRef(documentSessionId)
+  const privateImportSession = useRef(initialDocument ? documentSessionId : null)
   const backupFailureNotifiedRef = useRef(false)
 
   useLayoutEffect(() => {
@@ -134,7 +138,7 @@ export function useDocumentController({
 
   const persistCurrentDraft = useCallback(() => {
     const document = documentRef.current
-    if (!isStartupResolved || pendingDraft || !document.isDirty) {
+    if (!isStartupResolved || pendingDraft || !document.isDirty || sessionIdRef.current === privateImportSession.current) {
       return
     }
 
@@ -158,7 +162,7 @@ export function useDocumentController({
 
     async function initialize() {
       try {
-        const startupFile = await fileAccess.readStartupMarkdownFile()
+        const startupFile = initialDocument ? null : await fileAccess.readStartupMarkdownFile()
         if (!disposed && startupFile) {
           // A file explicitly passed by the operating system takes priority over an older draft.
           loadFile(startupFile)
@@ -187,7 +191,7 @@ export function useDocumentController({
       disposed = true
       unlisten?.()
     }
-  }, [canDiscardUnsavedChanges, fileAccess, loadFile])
+  }, [canDiscardUnsavedChanges, fileAccess, initialDocument, loadFile])
 
   const checkCurrentFile = useCallback(async () => {
     const current = documentRef.current
