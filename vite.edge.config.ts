@@ -14,9 +14,11 @@ export default defineConfig({
       input: {
         app: resolve(__dirname, 'edge/index.html'),
         background: resolve(__dirname, 'edge/background.ts'),
+        chatPicker: resolve(__dirname, 'edge/chat/picker.ts'),
+        conversation: resolve(__dirname, 'edge/conversation.html'),
       },
       output: {
-        entryFileNames: (chunk) => chunk.name === 'background' ? 'background.js' : 'assets/[name]-[hash].js',
+        entryFileNames: (chunk) => ['background', 'chatPicker'].includes(chunk.name) ? '[name].js' : 'assets/[name]-[hash].js',
         chunkFileNames: 'assets/[name]-[hash].js',
         assetFileNames: 'assets/[name]-[hash][extname]',
       },

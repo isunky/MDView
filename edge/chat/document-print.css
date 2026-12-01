@@ -1,0 +1,15 @@
+@media print {
+  body { padding: 0; background: white; }
+  .markdown-preview { width: 100%; padding: 0; border: 0; box-shadow: none; font-size: 11pt; line-height: 1.55; }
+  .markdown-preview :is(h1,h2,h3,h4,h5,h6) { break-after: avoid-page; letter-spacing: 0; }
+  .markdown-preview h1 { font-size: 21pt; }
+  .markdown-preview h2 { margin-top: 18pt; font-size: 16pt; }
+  .markdown-preview p, .markdown-preview li { orphans: 3; widows: 3; }
+  .markdown-preview .table-scroll, .markdown-preview .code-block { overflow: visible; border-radius: 0; }
+  .markdown-preview table { width: 100%; min-width: 0; font-size: 9.5pt; }
+  .markdown-preview :is(td,th) { padding: 4pt 5pt; overflow-wrap: anywhere; }
+  .markdown-preview thead { display: table-header-group; }
+  .markdown-preview tr, .markdown-preview figure { break-inside: avoid; }
+  .markdown-preview pre, .markdown-preview pre code { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
+  .markdown-preview img { max-width: 100%; max-height: 230mm; object-fit: contain; }
+}
