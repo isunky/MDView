@@ -1,7 +1,6 @@
 import { flushSync } from 'react-dom'
 import { useSplitLayout } from './hooks/useSplitLayout'
 import { UnsavedChangesDialog } from './components/dialogs/UnsavedChangesDialog'
-import { ExportWarningDialog } from './components/dialogs/ExportWarningDialog'
 import {
   Suspense,
   lazy,
@@ -399,7 +398,7 @@ function AppWorkspace({
 
   const prepareExportPreview = useCallback(() => flushSync(() => freezePreview()), [freezePreview])
   const { exportDocx: handleExportDocx, exportHtml: handleExportHtml, exportPdf: handleExportPdf,
-    isExporting, lastExportPath, isWordWarningOpen, dismissWordWarning, confirmWordExport, exportHtmlInstead } = useDocumentExport({
+    isExporting, lastExportPath } = useDocumentExport({
     closeMenu,
     preparePreview: prepareExportPreview,
     document: markdownDocument,
@@ -798,8 +797,6 @@ function AppWorkspace({
       {isShortcutsOpen ? <Suspense fallback={null}><ShortcutsDialog language={language} onClose={() => setIsShortcutsOpen(false)} /></Suspense> : null}
       <UnsavedChangesDialog open={pendingUnsavedTitle !== null} title={pendingUnsavedTitle ?? markdownDocument.title}
         saving={isSaving} canSave={fileAccess.supportsNativeFiles} onChoose={(choice) => void resolveUnsavedChanges(choice)} t={t} />
-      <ExportWarningDialog open={isWordWarningOpen} onClose={dismissWordWarning}
-        onContinue={() => void confirmWordExport()} onHtml={() => void exportHtmlInstead()} t={t} />
     </main>
   )
 }

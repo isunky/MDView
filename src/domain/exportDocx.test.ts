@@ -1,9 +1,30 @@
 import { describe, expect, it, vi } from 'vitest'
 import { buildExportDocx } from './exportDocx'
 import { createExportDocxDefaultPath } from './exportDocxPath'
+import { renderMermaidToPng } from './docxMermaidImage'
 import JSZip from 'jszip'
 
+vi.mock('./docxMermaidImage', () => ({ renderMermaidToPng: vi.fn() }))
+
 describe('exportDocx', () => {
+  it.each([
+    { width: 2000, height: 1000, displayWidth: 687, displayHeight: 343 },
+    { width: 1000, height: 2000, displayWidth: 461, displayHeight: 922 },
+  ])('fits a $width x $height Mermaid image inside the page', async ({ width, height, displayWidth, displayHeight }) => {
+    vi.mocked(renderMermaidToPng).mockResolvedValueOnce({ bytes: new Uint8Array([1]), width, height })
+    const result = await buildExportDocx({
+      title: 'Diagram',
+      content: '```mermaid\nflowchart LR\nA --> B\n```',
+      sourcePath: null,
+      readLocalImageFile: vi.fn(),
+    })
+    const zip = await JSZip.loadAsync(result.bytes)
+    const xml = await zip.file('word/document.xml')!.async('string')
+
+    expect(result.mermaidFallbacks).toBe(0)
+    expect(xml).toContain(`<wp:extent cx="${displayWidth * 9525}" cy="${displayHeight * 9525}"/>`)
+  })
+
   it('exports Chinese punctuation-adjacent bold as Word formatting while preserving literal markers', async () => {
     const result = await buildExportDocx({
       title: 'Review',

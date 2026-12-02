@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
+import { rasterizeSvgToPng } from '../domain/svgRasterization'
 
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024
 const imageExtensions: Record<string, string> = {
@@ -76,7 +77,7 @@ export async function savePreviewImage({ src, fileName, rasterizeSvg, background
     if (blob.size === 0 || blob.size > MAX_IMAGE_BYTES) throw new Error('The image is empty or too large to save.')
     if (rasterizeSvg) {
       stage = 'render'
-      blob = await svgToPng(blob, backgroundColor)
+      blob = (await rasterizeSvgToPng(blob, backgroundColor)).blob
     }
     const mimeType = blob.type.split(';')[0].toLowerCase()
     const extension = imageExtensions[mimeType]
@@ -104,29 +105,4 @@ export async function savePreviewImage({ src, fileName, rasterizeSvg, background
   } catch (cause) {
     throw new PreviewImageSaveError(stage, cause)
   }
-}
-
-async function svgToPng(blob: Blob, backgroundColor = '#ffffff'): Promise<Blob> {
-  const url = URL.createObjectURL(blob)
-  try {
-    const image = new Image()
-    await new Promise<void>((resolve, reject) => {
-      image.onload = () => resolve()
-      image.onerror = () => reject(new Error('Unable to render the diagram.'))
-      image.src = url
-    })
-    if (!image.naturalWidth || !image.naturalHeight) throw new Error('Invalid diagram dimensions.')
-    const scale = Math.min(2, 4096 / image.naturalWidth, 4096 / image.naturalHeight)
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
-    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
-    const context = canvas.getContext('2d')
-    if (!context) throw new Error('Image rendering is unavailable.')
-    context.fillStyle = backgroundColor
-    context.fillRect(0, 0, canvas.width, canvas.height)
-    context.drawImage(image, 0, 0, canvas.width, canvas.height)
-    return await new Promise<Blob>((resolve, reject) => canvas.toBlob(
-      (result) => result ? resolve(result) : reject(new Error('Unable to create the image.')), 'image/png',
-    ))
-  } finally { URL.revokeObjectURL(url) }
 }

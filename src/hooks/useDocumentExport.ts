@@ -26,7 +26,6 @@ export function useDocumentExport({
   const busyRef = useRef(false)
   const [isExporting, setIsExporting] = useState(false)
   const [lastExportPath, setLastExportPath] = useState<string | null>(null)
-  const [isWordWarningOpen, setIsWordWarningOpen] = useState(false)
   const begin = useCallback(() => {
     if (busyRef.current) return false
     busyRef.current = true
@@ -88,7 +87,7 @@ export function useDocumentExport({
     } catch (error) { setStatusMessage(getErrorMessage(error, t.fileOperationFailed)) } finally { finish() }
   }, [begin, finish, buildCurrentExportHtml, closeMenu, document.title, fileAccess, setStatusMessage, t])
 
-  const performDocxExport = useCallback(async () => {
+  const exportDocx = useCallback(async () => {
     if (!begin()) return
     closeMenu()
     setStatusMessage(t.exportDocxPreparing)
@@ -102,28 +101,17 @@ export function useDocumentExport({
       })
       const savedPath = await fileAccess.exportDocxFile(result.bytes, document.path, document.title)
       setLastExportPath(savedPath)
+      const formulaWarning = result.formulaImageFallbacks + result.formulaTextFallbacks > 0
+        ? t.exportDocxSavedWithFormulaFallbacks(result.formulaImageFallbacks, result.formulaTextFallbacks)
+        : ''
+      const diagramWarning = result.mermaidFallbacks > 0 ? t.exportDocxMermaidFallbacks(result.mermaidFallbacks) : ''
       setStatusMessage(savedPath
-        ? result.formulaImageFallbacks + result.formulaTextFallbacks > 0
-          ? t.exportDocxSavedWithFormulaFallbacks(result.formulaImageFallbacks, result.formulaTextFallbacks)
-          : t.exportDocxSaved
+        ? [formulaWarning || t.exportDocxSaved, diagramWarning].filter(Boolean).join(' ')
         : t.exportCanceled)
     } catch (error) { setStatusMessage(getErrorMessage(error, t.fileOperationFailed)) } finally { finish() }
   }, [begin, finish, closeMenu, document, fileAccess, setStatusMessage, t])
 
-  const exportDocx = useCallback(async () => {
-    if (busyRef.current) return
-    if (/^[ \t]{0,3}(?:`{3,}|~{3,})[ \t]*mermaid(?:\s|$)/im.test(document.content)) {
-      closeMenu()
-      setIsWordWarningOpen(true)
-      return
-    }
-    await performDocxExport()
-  }, [closeMenu, document.content, performDocxExport])
-  return { exportDocx, exportHtml, exportPdf, isExporting, lastExportPath, isWordWarningOpen,
-    dismissWordWarning: () => setIsWordWarningOpen(false),
-    confirmWordExport: async () => { setIsWordWarningOpen(false); await performDocxExport() },
-    exportHtmlInstead: async () => { setIsWordWarningOpen(false); await exportHtml() },
-  }
+  return { exportDocx, exportHtml, exportPdf, isExporting, lastExportPath }
 }
 
 function getErrorMessage(error: unknown, fallback: string): string {
