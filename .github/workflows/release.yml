@@ -35,7 +35,7 @@ jobs:
       sha: ${{ steps.release.outputs.sha }}
       notes: ${{ steps.release.outputs.notes }}
       updater_signing_enabled: ${{ steps.release.outputs.updater_signing_enabled }}
-      signing_notes: ${{ steps.release.outputs.signing_notes }}
+      installation_notes: ${{ steps.release.outputs.installation_notes }}
 
     steps:
       - name: Checkout release source
@@ -74,22 +74,23 @@ jobs:
             fi
           done
 
-          signing_notes=$'## Windows code signing / Windows 代码签名\n\nThe Windows MSI and portable executable are not Authenticode-signed. Windows may show a security warning.\n\nWindows MSI 和绿色版程序未进行 Authenticode 签名，Windows 可能显示安全提示。'
+          installation_notes=$'### 安装与更新 / Installation and updates\n\n- **Windows**：MSI 和绿色版未做 Authenticode 签名，可能出现安全提示。 / Unsigned MSI and portable app; Windows may show a warning.'
 
           if [[ ${#missing_updater_values[@]} -eq 0 ]]; then
             updater_signing_enabled=true
-            signing_notes+=$'\n\n## Automatic updates / 自动更新\n\nThe MSI includes verified in-app updates.\n\nMSI 安装版支持已验证的应用内自动更新。'
+            installation_notes+=$'\n- **MSI**：支持签名验证的应用内更新。 / Supports verified in-app updates.'
           else
             updater_signing_enabled=false
-            signing_notes+=$'\n\n## Automatic updates / 自动更新\n\nIn-app updates are unavailable because Tauri updater signing is not configured.\n\n应用内自动更新不可用，因为 Tauri 更新签名尚未配置。'
+            installation_notes+=$'\n- **MSI**：此版本不支持应用内更新。 / In-app updates are unavailable for this release.'
             echo "::warning::Updater signing is disabled because these GitHub secrets are missing: ${missing_updater_values[*]}"
           fi
 
-          signing_notes+=$'\n\n## macOS installation / macOS 安装\n\nThe Universal DMG is ad-hoc signed to prevent macOS from treating the GitHub download as damaged. It is not Apple-notarized, so macOS may require one-time approval through right-click **Open** or **Privacy & Security**. Download the DMG directly from this release; do not redistribute the extracted `.app` bundle.\n\nUniversal DMG 已进行 ad-hoc 签名，避免 macOS 将 GitHub 下载内容判定为“已损坏”。该版本尚未完成 Apple 公证，首次启动可能仍需右键选择“打开”，或在“隐私与安全性”中允许。请直接从本 Release 下载 DMG，不要转发解压后的 `.app` 应用包。'
+          installation_notes+=$'\n- **macOS**：DMG 未经 Apple 公证，建议在 Mac 上自行编译。 / DMG not Apple-notarized; a local build is recommended.'
+          installation_notes+=$'\n\n'"[安装指南 / Installation guide](https://github.com/${REPOSITORY}#install)"
           echo "updater_signing_enabled=$updater_signing_enabled" >> "$GITHUB_OUTPUT"
           {
-            echo 'signing_notes<<EOF'
-            echo "$signing_notes"
+            echo 'installation_notes<<EOF'
+            echo "$installation_notes"
             echo EOF
           } >> "$GITHUB_OUTPUT"
 
@@ -218,7 +219,7 @@ jobs:
           RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
           RELEASE_SHA: ${{ needs.prepare.outputs.sha }}
           PREPARED_NOTES: ${{ needs.prepare.outputs.notes }}
-          SIGNING_NOTES: ${{ needs.prepare.outputs.signing_notes }}
+          INSTALLATION_NOTES: ${{ needs.prepare.outputs.installation_notes }}
         run: |
           set -euo pipefail
 
@@ -237,8 +238,8 @@ jobs:
             exit 1
           fi
 
-          if [[ -n "$SIGNING_NOTES" ]]; then
-            printf '\n\n%s\n' "$SIGNING_NOTES" >> release-notes.md
+          if [[ -n "$INSTALLATION_NOTES" ]]; then
+            printf '\n\n%s\n' "$INSTALLATION_NOTES" >> release-notes.md
           fi
 
       - name: Generate Windows updater manifest
