@@ -1299,6 +1299,14 @@
 
 .preview-context-menu svg { width: 15px; height: 15px; flex: none; }
 
+.preview-context-menu kbd {
+  margin-inline-start: auto;
+  padding-inline-start: 10px;
+  color: var(--text-muted);
+  font: 500 11px/1.3 var(--ui-font);
+  white-space: nowrap;
+}
+
 .outline-branch-actions {
   display: flex;
   gap: 4px;

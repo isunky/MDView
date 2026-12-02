@@ -2,10 +2,9 @@ import type { GithubAlertTitles } from '../../domain/githubAlerts'
 
 export type MarkdownPreviewLabels = {
   previewContextMenu: string
-  copyFormattedSelection: string
-  copyFormattedDocument: string
-  exportSelectionImage: string
-  exportChapterImage: string
+  copyFormatted: string
+  copyPlain: string
+  exportLongImage: string
   githubAlertTitles: GithubAlertTitles
   footnoteSection: string
   footnoteTitle: (number: string) => string

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchesShortcut, type ShortcutPlatform } from './keyboardShortcuts'
+import { formatShortcut, matchesShortcut, type ShortcutPlatform } from './keyboardShortcuts'
 
 function keyboardEvent(
   overrides: Partial<KeyboardEvent> & { key: string },
@@ -51,5 +51,17 @@ describe('keyboardShortcuts', () => {
       ),
     ).toBe(false)
     expect(matchesShortcut(keyboardEvent({ key: 's', ctrlKey: true, keyCode: 229 }), { key: 's' }, 'windows')).toBe(false)
+  })
+
+  it('matches explicit Alt or Option chords without accepting AltGraph or changing ordinary copy', () => {
+    const plain = { key: 'c', altKey: true }
+    const windows = keyboardEvent({ key: 'c', ctrlKey: true, altKey: true })
+    const mac = keyboardEvent({ key: 'ç', code: 'KeyC', metaKey: true, altKey: true })
+    expect(matchesShortcut(windows, plain, 'windows')).toBe(true)
+    expect(matchesShortcut(mac, plain, 'macos')).toBe(true)
+    expect(matchesShortcut(windows, { key: 'c' }, 'windows')).toBe(false)
+    expect(matchesShortcut(keyboardEvent({ key: 'c', ctrlKey: true, altKey: true, getModifierState: () => true }), plain, 'windows')).toBe(false)
+    expect(formatShortcut(plain, 'windows')).toBe('Ctrl+Alt+C')
+    expect(formatShortcut(plain, 'macos')).toBe('Command+Option+C')
   })
 })

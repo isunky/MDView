@@ -54,7 +54,8 @@ import { useTransientToast } from './hooks/useTransientToast'
 import { useSplitScrollSync } from './hooks/useSplitScrollSync'
 import { useDocumentExport } from './hooks/useDocumentExport'
 import { buildFormattedClipboardContent } from './domain/formattedClipboardContent'
-import { writeFormattedClipboard } from './platform/formattedClipboard'
+import { writeFormattedClipboard, writePlainClipboard } from './platform/formattedClipboard'
+import type { PreviewClipboardFormat } from './components/preview/previewActions'
 import type { FileAccess } from './platform/fileAccess'
 import type { DocxImportStatus } from './platform/fileAccess'
 import { openExternalLink } from './platform/externalLinks'
@@ -399,7 +400,7 @@ function AppWorkspace({
   })
 
   const prepareExportPreview = useCallback(() => flushSync(() => freezePreview()), [freezePreview])
-  const handleCopyFormatted = useCallback(async (selection: Range | null) => {
+  const handleCopyContent = useCallback(async (selection: Range | null, format: PreviewClipboardFormat) => {
     try {
       if (!selection) prepareExportPreview()
       const preview = previewRef.current
@@ -412,12 +413,17 @@ function AppWorkspace({
         return
       }
       const payload = buildFormattedClipboardContent(preview, selection)
-      if (!payload.text && !payload.html.includes('<img ')) {
+      if (!payload.text && (format === 'plain' || !payload.html.includes('<img '))) {
         showAppToast(t.copyFormattedEmpty)
         return
       }
-      await writeFormattedClipboard(payload)
-      showAppToast(t.copyFormattedSuccess)
+      if (format === 'plain') {
+        await writePlainClipboard(payload.text)
+        showAppToast(t.copyPlainSuccess)
+      } else {
+        await writeFormattedClipboard(payload)
+        showAppToast(t.copyFormattedSuccess)
+      }
     } catch {
       showAppToast(t.copyFormattedFailed)
     }
@@ -765,7 +771,7 @@ function AppWorkspace({
               sourcePath={markdownDocument.path}
               readLocalImageFile={fileAccess.readLocalImageFile}
               onOpenMarkdownLink={handleOpenMarkdownLink}
-              onCopyFormatted={viewMode !== 'edit' ? handleCopyFormatted : undefined}
+              onCopyContent={viewMode !== 'edit' ? handleCopyContent : undefined}
               onExportSectionImage={viewMode !== 'edit' ? handleExportSectionImage : undefined}
               isExportingImage={isExporting}
               labels={t.previewLabels}

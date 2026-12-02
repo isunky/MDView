@@ -2,6 +2,7 @@ export type ShortcutPlatform = 'windows' | 'macos'
 
 export type ShortcutDefinition = {
   key: string
+  altKey?: boolean
   shiftKey?: boolean
 }
 
@@ -14,6 +15,7 @@ type ShortcutKeyboardEvent = {
   key: string
   metaKey?: boolean
   shiftKey?: boolean
+  getModifierState?: (key: 'AltGraph') => boolean
 }
 
 export function detectShortcutPlatform(): ShortcutPlatform {
@@ -29,7 +31,8 @@ export function matchesShortcut(
   shortcut: ShortcutDefinition,
   platform: ShortcutPlatform = detectShortcutPlatform(),
 ): boolean {
-  if (event.isComposing || event.keyCode === 229 || event.altKey) {
+  if (event.isComposing || event.keyCode === 229 || event.getModifierState?.('AltGraph')
+    || Boolean(event.altKey) !== Boolean(shortcut.altKey)) {
     return false
   }
 
@@ -54,6 +57,7 @@ export function formatShortcut(
 ): string {
   return [
     platform === 'macos' ? 'Command' : 'Ctrl',
+    shortcut.altKey ? platform === 'macos' ? 'Option' : 'Alt' : null,
     shortcut.shiftKey ? 'Shift' : null,
     formatShortcutKey(shortcut.key),
   ]

@@ -11,12 +11,28 @@ export async function writeFormattedClipboard({ html, text }: { html: string; te
     }
   }
 
+  writeClipboardWithCopyEvent({ 'text/html': html, 'text/plain': text })
+}
+
+export async function writePlainClipboard(text: string) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text)
+      return
+    } catch {
+      // Fall back to the copy event where the clipboard API is unavailable.
+    }
+  }
+  writeClipboardWithCopyEvent({ 'text/plain': text })
+}
+
+function writeClipboardWithCopyEvent(formats: Record<string, string>) {
   let handled = false
   function handleCopy(event: ClipboardEvent) {
     if (!event.clipboardData) return
     event.preventDefault()
-    event.clipboardData.setData('text/html', html)
-    event.clipboardData.setData('text/plain', text)
+    event.clipboardData.clearData()
+    for (const [type, value] of Object.entries(formats)) event.clipboardData.setData(type, value)
     handled = true
   }
   document.addEventListener('copy', handleCopy)
