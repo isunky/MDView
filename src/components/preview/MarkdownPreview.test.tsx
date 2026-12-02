@@ -152,6 +152,25 @@ describe('MarkdownPreview', () => {
     expect(container.querySelector('pre')).toHaveTextContent('[!CAUTION]')
   })
 
+  it('opens the image export context menu from the keyboard and restores focus on Escape', () => {
+    const onExportSectionImage = vi.fn()
+    render(<MarkdownPreview content={'# Chapter\n\nSome **text**.'} onExportSectionImage={onExportSectionImage} />)
+    const preview = screen.getByRole('article', { name: 'Markdown preview' })
+    preview.focus()
+    fireEvent.keyDown(preview, { key: 'F10', shiftKey: true })
+    const item = screen.getByRole('menuitem', { name: 'Export this section as a long image' })
+    expect(item).toHaveFocus()
+    fireEvent.keyDown(item, { key: 'Escape' })
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(preview).toHaveFocus()
+    expect(onExportSectionImage).not.toHaveBeenCalled()
+
+    const body = screen.getByText('text')
+    fireEvent.contextMenu(body)
+    fireEvent.click(screen.getByRole('menuitem'))
+    expect(onExportSectionImage).toHaveBeenCalledWith(expect.objectContaining({ block: body.closest('p'), selection: null }))
+  })
+
   it('opens the matching footnote without jumping and restores focus on Escape', () => {
     const { container } = render(<MarkdownPreview content={'Read this[^备注] and again[^备注].\n\n[^备注]: A **formatted** note.\n\n    Another paragraph.'} />)
     const [first, second] = screen.getAllByRole('link', { name: 'Footnote 1' })

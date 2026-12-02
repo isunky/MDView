@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState, type RefObject } from 'react'
 import type { Translation, AppLanguage } from '../i18n'
 import type { FileAccess } from '../platform/fileAccess'
-import { getPreviewSelection } from '../domain/previewSelection'
+import type { PreviewImageTarget } from '../domain/previewImageFragment'
 
 type ExportDocument = { content: string; path: string | null; title: string }
 
@@ -35,9 +35,8 @@ export function useDocumentExport({
     return true
   }, [])
   const finish = useCallback(() => { busyRef.current = false; setIsExporting(false) }, [])
-  const runExport = useCallback(async (format: 'html' | 'pdf' | 'docx' | 'image') => {
+  const runExport = useCallback(async (format: 'html' | 'pdf' | 'docx' | 'image', imageTarget?: PreviewImageTarget) => {
     if (!begin()) return
-    const selection = format === 'image' ? getPreviewSelection(previewRef.current)?.cloneRange() ?? null : null
     closeMenu()
     setStatusMessage({
       html: t.exportHtmlPreparing, pdf: t.exportPdfPreparing, docx: t.exportDocxPreparing, image: t.exportBusy,
@@ -64,12 +63,13 @@ export function useDocumentExport({
         return
       }
 
-      if (!selection) preparePreview?.()
+      if (format !== 'image') preparePreview?.()
       const preview = previewRef.current
       if (!preview) throw new Error(t.exportPreviewUnavailable)
       if (format === 'image') {
         const { exportPreviewImage } = await import('../domain/exportSectionImages')
-        const result = await exportPreviewImage(preview, selection, document, fileAccess, language)
+        if (!imageTarget) throw new Error(t.exportPreviewUnavailable)
+        const result = await exportPreviewImage(preview, imageTarget, document, fileAccess, language)
         setStatusMessage(result ?? t.exportCanceled)
         return
       }
@@ -84,7 +84,7 @@ export function useDocumentExport({
     exportDocx: () => runExport('docx'),
     exportHtml: () => runExport('html'),
     exportPdf: () => runExport('pdf'),
-    exportSectionImage: () => runExport('image'),
+    exportSectionImage: (target: PreviewImageTarget) => runExport('image', target),
     isExporting,
     lastExportPath,
   }

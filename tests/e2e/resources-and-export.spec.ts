@@ -218,18 +218,23 @@ test('renders GitHub alerts in split view, both themes, and the print document',
   await expect(printedAlert).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
 })
 
-test('exports a formatted selection as PNG and a long chapter as numbered PNGs', async ({ page }) => {
+test('exports a selection or right-clicked section as a single long PNG', async ({ page }) => {
+  test.setTimeout(60_000)
   await page.emulateMedia({ colorScheme: 'dark' })
-  const paragraphs = Array.from({ length: 45 }, (_, index) => `Paragraph ${index + 1}. Keep this line in the chapter.`)
+  const paragraphs = Array.from({ length: 125 }, (_, index) => `Paragraph ${index + 1}. Keep this line in the chapter.`)
   await page.getByRole('textbox', { name: 'Markdown source' }).fill([
-    '# Image chapter', 'Share **this result** with others.',
+    '# Earlier chapter', 'An unrelated introduction.', '# Image chapter', 'Share **this result** with others.',
     '> [!NOTE]\n> A formatted note.', 'Formula: $E=mc^2$',
     '```mermaid\nflowchart LR\nA[Start] --> B[Finish]\n```',
     ...paragraphs, '# Next chapter', 'Not part of the export.',
   ].join('\n\n'))
   await page.getByRole('button', { name: 'Preview markdown' }).click()
+  await page.getByRole('button', { name: 'Reading', exact: true }).click()
+  await expect(page.getByRole('menuitem', { name: /long image/ })).toHaveCount(0)
+  await page.keyboard.press('Escape')
   const article = page.getByRole('article', { name: 'Markdown preview' })
-  await article.getByText('this result', { exact: true }).evaluate((element) => {
+  const selectedWords = article.getByText('this result', { exact: true })
+  await selectedWords.evaluate((element) => {
     window.getSelection()!.selectAllChildren(element)
   })
   const getExport = () => page.evaluate(() =>
@@ -246,30 +251,44 @@ test('exports a formatted selection as PNG and a long chapter as numbered PNGs',
       const context = canvas.getContext('2d')!
       context.drawImage(image, 0, 0)
       const white = context.getImageData(0, 0, 1, 1).data[0]
-      const dark = context.getImageData(50, 50, 750, canvas.height - 100).data
-        .filter((value, index) => index % 4 === 0 && value < 170).length
-      return { width: canvas.width, height: canvas.height, white, dark }
+      const darkPixels = (y: number, height: number) =>
+        context.getImageData(20, y, canvas.width - 40, height).data.filter((value, index) => index % 4 === 0 && value < 170).length
+      return {
+        width: canvas.width, height: canvas.height, white,
+        top: darkPixels(10, Math.min(200, canvas.height - 10)),
+        bottom: darkPixels(Math.max(0, canvas.height - 250), Math.min(240, canvas.height)),
+      }
     }, `data:image/png;base64,${Buffer.from(bytes).toString('base64')}`)
-    expect(image.width).toBe(1800)
     expect(image.white).toBe(255)
-    expect(image.dark).toBeGreaterThan(100)
-    return image.height
+    expect(image.top).toBeGreaterThan(100)
+    expect(image.bottom).toBeGreaterThan(100)
+    return image
   }
 
-  await page.getByRole('button', { name: 'Reading', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Export selection as image' }).click()
+  await selectedWords.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Export selection as a long image' }).click()
   await expect.poll(async () => (await getExport())?.filename).toMatch(/\.png$/)
-  expect(await checkPng(Uint8Array.from((await getExport())!.bytes))).toBeLessThan(280)
+  const selectionImage = await checkPng(Uint8Array.from((await getExport())!.bytes))
+  expect(selectionImage.width).toBe(1800)
+  expect(selectionImage.height).toBeLessThan(280)
 
   await page.evaluate(() => window.getSelection()!.removeAllRanges())
-  await page.getByRole('button', { name: 'Reading', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Export chapter as image' }).click()
-  await expect.poll(async () => (await getExport())?.filename, { timeout: 20_000 }).toMatch(/Image chapter\.zip$/)
-  const zip = await JSZip.loadAsync(Uint8Array.from((await getExport())!.bytes))
-  const pages = zip.file(/\.png$/)
-  expect(pages.length).toBeGreaterThan(1)
-  expect(pages[0].name).toMatch(/-01\.png$/)
-  for (const page of pages) await checkPng(await page.async('uint8array'))
+  await selectedWords.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Export this section as a long image' }).click()
+  await expect.poll(async () => (await getExport())?.filename, { timeout: 25_000 }).toMatch(/Image chapter\.png$/)
+  const longImage = await checkPng(Uint8Array.from((await getExport())!.bytes))
+  expect(longImage.height).toBeGreaterThan(7000)
+  expect(longImage.height).toBeLessThanOrEqual(16_000)
+  expect(longImage.width).toBeLessThan(1800)
+
+  await page.getByRole('button', { name: 'Edit markdown source', exact: true }).click()
+  const longCode = Array.from({ length: 1000 }, (_, index) => `line ${index + 1}`).join('\n')
+  await page.getByRole('textbox', { name: 'Markdown source' }).fill(`# Too long\n\n\`\`\`text\n${longCode}\n\`\`\``)
+  await page.getByRole('button', { name: 'Preview markdown' }).click()
+  await article.getByRole('heading', { name: 'Too long' }).click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Export this section as a long image' }).click()
+  await expect(page.getByText('This section is too large. Select a smaller part and try again.')).toBeVisible()
+  expect((await getExport())?.filename).toMatch(/Image chapter\.png$/)
 })
 
 test('keeps a long preview scrollable', async ({ page }) => {

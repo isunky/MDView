@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { getPreviewImageFragment, paginatePreviewImage } from './previewImageFragment'
+import { getPreviewImageFragment } from './previewImageFragment'
+import { getLongImagePixelRatio } from './exportSectionImages'
 
 describe('image export scope', () => {
   it('takes the current heading and its subsections up to the next peer', () => {
@@ -10,7 +11,7 @@ describe('image export scope', () => {
     headings.forEach((heading, index) => {
       heading.getBoundingClientRect = () => DOMRect.fromRect({ y: tops[index] })
     })
-    const { fragment, headingTitle } = getPreviewImageFragment(preview, null)
+    const { fragment, headingTitle } = getPreviewImageFragment(preview, { selection: null, block: preview.querySelectorAll('p')[1] })
     expect(headingTitle).toBe('Current')
     expect(fragment.innerHTML).toBe('<h2>Current</h2><p>Body</p><h3>Details</h3><p>More</p>')
   })
@@ -22,29 +23,26 @@ describe('image export scope', () => {
     const selection = document.createRange()
     selection.setStart(text, 0)
     selection.setEnd(text, 8)
-    expect(getPreviewImageFragment(preview, selection).fragment.innerHTML).toBe('<p><strong>Selected</strong></p>')
+    expect(getPreviewImageFragment(preview, { selection, block: preview.lastElementChild }).fragment.innerHTML).toBe('<p><strong>Selected</strong></p>')
   })
 
   it('exports the introduction before the first heading or all content without headings', () => {
     const preview = document.createElement('article')
     preview.innerHTML = '<p>Introduction</p><h2>Later</h2><p>Body</p>'
     preview.querySelector('h2')!.getBoundingClientRect = () => DOMRect.fromRect({ y: 200 })
-    expect(getPreviewImageFragment(preview, null).fragment.textContent).toBe('Introduction')
+    expect(getPreviewImageFragment(preview, { selection: null, block: null }).fragment.textContent).toBe('Introduction')
     preview.querySelector('h2')!.remove()
-    expect(getPreviewImageFragment(preview, null).fragment.textContent).toBe('IntroductionBody')
+    expect(getPreviewImageFragment(preview, { selection: null, block: null }).fragment.textContent).toBe('IntroductionBody')
   })
 })
 
-describe('image page slicing', () => {
-  it('aligns to available block boundaries', () => {
-    expect(paginatePreviewImage(2220, [0, 470, 940, 1750], 1200)).toEqual([
-      { start: 0, end: 940 }, { start: 940, end: 1750 }, { start: 1750, end: 2220 },
-    ])
-  })
-
-  it('overlaps split oversized blocks without dropping content or adding a trailing blank page', () => {
-    expect(paginatePreviewImage(2364, [0], 1200)).toEqual([
-      { start: 0, end: 1200 }, { start: 1164, end: 2364 },
-    ])
+describe('long image resolution', () => {
+  it('renders short content at 2x and bounds tall content without clipping', () => {
+    expect(getLongImagePixelRatio(1000)).toBe(2)
+    const ratio = getLongImagePixelRatio(9000)!
+    expect(ratio).toBeGreaterThan(1)
+    expect(900 * 9000 * ratio ** 2).toBeCloseTo(16_000_000)
+    expect(getLongImagePixelRatio(16_000)).toBe(1)
+    expect(getLongImagePixelRatio(16_001)).toBeNull()
   })
 })

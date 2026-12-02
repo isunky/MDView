@@ -1286,6 +1286,19 @@
   outline: 1px solid var(--focus);
 }
 
+.preview-image-menu {
+  width: max-content;
+  max-width: calc(100vw - 16px);
+}
+
+.preview-image-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.preview-image-menu svg { width: 15px; height: 15px; flex: none; }
+
 .outline-branch-actions {
   display: flex;
   gap: 4px;

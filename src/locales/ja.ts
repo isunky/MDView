@@ -243,8 +243,6 @@ export const japanese: Translation = {
   readingMenu: '閲覧',
   copyFormattedSelection: '選択範囲を書式付きでコピー',
   copyFormattedDocument: '文書全体を書式付きでコピー',
-  exportSelectionImage: '選択範囲を画像としてエクスポート',
-  exportChapterImage: '現在のセクションを画像としてエクスポート',
   copyFormattedSuccess: '書式付きでコピーしました',
   copyFormattedEmpty: 'コピーできる内容がありません。',
   copyFormattedFailed: '書式付きでコピーできませんでした。',
@@ -360,6 +358,8 @@ export const japanese: Translation = {
   reloadDiskVersion: 'ディスクから再読み込み',
   retryFile: '再試行',
   previewLabels: {
+    exportSelectionImage: '選択範囲を長い画像に書き出す',
+    exportChapterImage: 'このセクションを長い画像に書き出す',
     githubAlertTitles: { note: '注記', tip: 'ヒント', important: '重要', warning: '警告', caution: '注意' },
     footnoteSection: '脚注',
     footnoteTitle: (number: string) => `脚注 ${number}`,

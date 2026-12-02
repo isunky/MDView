@@ -395,8 +395,6 @@ export const traditionalChinese: Translation = {
     readingMenu: '閱讀',
     copyFormattedSelection: '複製選取內容與格式',
     copyFormattedDocument: '複製全文與格式',
-    exportSelectionImage: '將選取內容匯出為圖片',
-    exportChapterImage: '將目前章節匯出為圖片',
     copyFormattedSuccess: '已複製排版內容',
     copyFormattedEmpty: '沒有可複製的內容。',
     copyFormattedFailed: '無法複製排版內容。',
@@ -512,6 +510,8 @@ export const traditionalChinese: Translation = {
     reloadDiskVersion: '重新載入磁碟版本',
     retryFile: '重試',
     previewLabels: {
+      exportSelectionImage: '將選取內容匯出為長圖',
+      exportChapterImage: '將此章節匯出為長圖',
       githubAlertTitles: { note: '說明', tip: '提示', important: '重要', warning: '警告', caution: '注意' },
       footnoteSection: '註腳',
       footnoteTitle: (number: string) => `註腳 ${number}`,
