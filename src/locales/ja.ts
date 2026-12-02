@@ -89,6 +89,7 @@ export const japanese: Translation = {
   openExportFile: '出力ファイルを開く',
   openExportFolder: '保存先フォルダーを開く',
   checkForUpdates: '更新を確認',
+  downloadDesktop: 'デスクトップ版をダウンロード',
   updateUnavailable: '更新機能は Windows デスクトップ版で利用できます。',
   updateTitle: 'ソフトウェアの更新',
   updateSubtitle: 'MDView の新しいバージョンが利用できます。',

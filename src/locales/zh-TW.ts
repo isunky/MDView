@@ -236,6 +236,7 @@ export const traditionalChinese: Translation = {
     openExportFile: '開啟匯出檔案',
     openExportFolder: '開啟所在資料夾',
     checkForUpdates: '檢查更新',
+    downloadDesktop: '下載桌面版',
     updateUnavailable: '自動更新目前僅支援 Windows 桌面應用。',
     updateTitle: '軟體更新',
     updateSubtitle: '發現 MDView 新版本。',

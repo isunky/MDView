@@ -5,3 +5,5 @@ export const appInfo = {
   website: 'github.com/isunky/MDView',
   websiteUrl: 'https://github.com/isunky/MDView',
 } as const
+
+export const desktopReleasesUrl = `${appInfo.websiteUrl}/releases`

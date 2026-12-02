@@ -80,6 +80,7 @@ type AppProps = {
   fileAccess: FileAccess
   initialLanguage?: AppLanguage
   supportsAppUpdates?: boolean
+  showDesktopDownload?: boolean
   windowFrame?: AppWindowFrame
 }
 
@@ -98,6 +99,7 @@ function AppWorkspace({
   t,
   onLanguageSelect,
   supportsAppUpdates = true,
+  showDesktopDownload = false,
   windowFrame = nativeWindowFrame,
 }: AppWorkspaceProps) {
   const [viewMode, setViewMode] = useState<ViewMode>('preview')
@@ -518,6 +520,7 @@ function AppWorkspace({
         saveAsTitle={saveAsTitle}
         saveTitle={saveTitle}
         supportsAppUpdates={supportsAppUpdates}
+        showDesktopDownload={showDesktopDownload}
         t={t}
         updateActionTitle={updateActionTitle}
         updatePhase={updatePhase}
@@ -561,6 +564,7 @@ function AppWorkspace({
       })}
       {isWelcomeVisible ? (
         <WelcomeWorkspace
+          showDesktopDownload={showDesktopDownload}
           recentFiles={recentFiles}
           failedRecentPaths={failedRecentPaths}
           recentFilesHidden={recentFilesHidden}

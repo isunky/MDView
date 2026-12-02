@@ -11,6 +11,7 @@ import { WindowControls } from './WindowControls'
 import { WindowPin } from './WindowPin'
 import { formatShortcut } from '../../platform/keyboardShortcuts'
 import { useShortcutSettings } from '../../platform/shortcutSettings'
+import { desktopReleasesUrl } from '../../appInfo'
 
 type ViewMode = 'preview' | 'edit' | 'split'
 
@@ -18,6 +19,7 @@ export function AppToolbar({
   isExporting = false, saveStateLabel, hasUnsavedChanges, failedRecentPaths = [], recentFilesHidden = false, onToggleRecentVisibility, onRemoveRecent, onLocateRecent,
   activeMenu, canRevealFiles, documentPath, documentTitle, isSaving, isWelcomeVisible,
   language, menuBarRef, nativeFileTitle, recentFiles, supportsAppUpdates, t, updatePhase,
+  showDesktopDownload,
   updateActionTitle, viewMode, newTitle, openTitle, saveTitle, saveAsTitle,
   windowFrame,
   onAbout, onShortcuts, onCheckUpdates, onClearRecent, onExportDocx, onExportHtml, onExportPdf, onImportDocx,
@@ -44,6 +46,7 @@ export function AppToolbar({
   nativeFileTitle?: string
   recentFiles: RecentFile[]
   supportsAppUpdates: boolean
+  showDesktopDownload?: boolean
   t: Translation
   updatePhase: AppUpdatePhase
   updateActionTitle?: string
@@ -153,6 +156,9 @@ export function AppToolbar({
           {supportedLanguages.map((option) => <button key={option.id} type="button" lang={option.locale} className={`action-menu-item ${language === option.id ? 'active' : ''}`} onClick={() => onLanguage(option.id)} role="menuitem" aria-current={language === option.id ? 'true' : undefined}><span>{option.name}</span>{language === option.id ? <Check className="menu-selection-check" aria-hidden="true" /> : null}</button>)}
           <div className="action-menu-divider" />
           {supportsAppUpdates ? <button type="button" className="action-menu-item" onClick={onCheckUpdates} disabled={updateActionTitle !== undefined || updatePhase === 'checking'} title={updateActionTitle} role="menuitem">{updatePhase === 'checking' ? t.updateChecking : t.checkForUpdates}</button> : null}
+          {showDesktopDownload ? <a className="action-menu-item" href={desktopReleasesUrl} target="_blank" rel="noopener noreferrer" role="menuitem">
+            <Download aria-hidden="true" /><span>{t.downloadDesktop}</span>
+          </a> : null}
           {onShortcuts ? <button type="button" className="action-menu-item" onClick={onShortcuts} role="menuitem" aria-haspopup="dialog">{{ zh: '快捷键', 'zh-TW': '快捷鍵', en: 'Keyboard shortcuts', ja: 'キーボードショートカット', ko: '키보드 단축키', es: 'Atajos de teclado' }[language]}</button> : null}
           <button type="button" className="action-menu-item" onClick={onAbout} role="menuitem">{t.about}</button>
         </div> : null}

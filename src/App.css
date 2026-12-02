@@ -130,6 +130,7 @@
 }
 
 .toolbar button,
+.toolbar a.action-menu-item,
 .view-controls button {
   height: 36px;
   display: inline-flex;
@@ -156,6 +157,7 @@
 }
 
 .toolbar button:hover:not(:disabled),
+.toolbar a.action-menu-item:hover,
 .view-controls button:hover {
   background: var(--control-hover);
   border-color: var(--border);
@@ -247,6 +249,10 @@
   line-height: 1.25;
   text-align: left;
   font-weight: 500;
+}
+
+.toolbar a.action-menu-item {
+  text-decoration: none;
 }
 
 .action-menu-item > svg { flex-shrink: 0; color: var(--text-muted); }
@@ -737,6 +743,7 @@
   background: var(--surface-raised);
   font: 700 13px/1 var(--ui-font);
   cursor: pointer;
+  text-decoration: none;
 }
 
 .welcome-action.primary {

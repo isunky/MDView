@@ -5,14 +5,17 @@ import {
   FileText,
   FolderOpen,
   FileInput,
+  Download,
   Trash2,
 } from 'lucide-react'
 import type { RecentFile } from '../../domain/recentFiles'
 import { RecentFileName } from './RecentFileName'
 import type { Translation } from '../../i18n'
 import { AppLogo } from '../shell/AppLogo'
+import { desktopReleasesUrl } from '../../appInfo'
 
 type WelcomeWorkspaceProps = {
+  showDesktopDownload?: boolean
   failedRecentPaths?: string[]
   recentFilesHidden?: boolean
   onToggleRecentVisibility?: () => void
@@ -31,6 +34,7 @@ type WelcomeWorkspaceProps = {
 }
 
 export function WelcomeWorkspace({
+  showDesktopDownload,
   failedRecentPaths = [], recentFilesHidden = false, onToggleRecentVisibility, onRemoveRecent, onReveal, onLocateRecent,
   recentFiles,
   canOpenFiles,
@@ -83,6 +87,10 @@ export function WelcomeWorkspace({
             <FileInput aria-hidden="true" />
             <span>{t.importDocx}</span>
           </button> : null}
+          {showDesktopDownload ? <a className="welcome-action" href={desktopReleasesUrl} target="_blank" rel="noopener noreferrer">
+            <Download aria-hidden="true" />
+            <span>{t.downloadDesktop}</span>
+          </a> : null}
         </div>
 
         {statusMessage ? (
