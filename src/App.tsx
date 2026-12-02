@@ -54,7 +54,6 @@ import { useTransientToast } from './hooks/useTransientToast'
 import { useSplitScrollSync } from './hooks/useSplitScrollSync'
 import { useDocumentExport } from './hooks/useDocumentExport'
 import { buildFormattedClipboardContent } from './domain/formattedClipboardContent'
-import { getPreviewSelection } from './domain/previewSelection'
 import { writeFormattedClipboard } from './platform/formattedClipboard'
 import type { FileAccess } from './platform/fileAccess'
 import type { DocxImportStatus } from './platform/fileAccess'
@@ -400,16 +399,16 @@ function AppWorkspace({
   })
 
   const prepareExportPreview = useCallback(() => flushSync(() => freezePreview()), [freezePreview])
-  const hasPreviewSelection = useCallback(() => getPreviewSelection(previewRef.current) !== null, [])
-
-  async function handleCopyFormatted() {
-    const selection = getPreviewSelection(previewRef.current)
-    closeMenu()
+  const handleCopyFormatted = useCallback(async (selection: Range | null) => {
     try {
       if (!selection) prepareExportPreview()
       const preview = previewRef.current
       if (!preview) {
         showAppToast(t.copyFormattedFailed)
+        return
+      }
+      if (selection && (selection.collapsed || !preview.contains(selection.commonAncestorContainer))) {
+        showAppToast(t.copyFormattedEmpty)
         return
       }
       const payload = buildFormattedClipboardContent(preview, selection)
@@ -422,7 +421,7 @@ function AppWorkspace({
     } catch {
       showAppToast(t.copyFormattedFailed)
     }
-  }
+  }, [prepareExportPreview, showAppToast, t])
 
   const { exportDocx: handleExportDocx, exportHtml: handleExportHtml, exportPdf: handleExportPdf,
     exportSectionImage: handleExportSectionImage,
@@ -565,8 +564,6 @@ function AppWorkspace({
         onOpen={() => void handleOpenFileWithPreviewPreload()}
         onOpenRecent={(path) => void handleOpenRecentFileWithPreviewPreload(path)}
         onOpenReadingSettings={handleOpenReadingSettings}
-        onCopyFormatted={!isWelcomeVisible && viewMode !== 'edit' ? () => void handleCopyFormatted() : undefined}
-        hasPreviewSelection={hasPreviewSelection}
         onFind={documentSearch.open}
         isFindOpen={documentSearch.isOpen}
         findTitle={withShortcutTitle(t.find, { key: 'f' }, shortcutPlatform)}
@@ -768,6 +765,7 @@ function AppWorkspace({
               sourcePath={markdownDocument.path}
               readLocalImageFile={fileAccess.readLocalImageFile}
               onOpenMarkdownLink={handleOpenMarkdownLink}
+              onCopyFormatted={viewMode !== 'edit' ? handleCopyFormatted : undefined}
               onExportSectionImage={viewMode !== 'edit' ? handleExportSectionImage : undefined}
               isExportingImage={isExporting}
               labels={t.previewLabels}

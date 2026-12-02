@@ -1,5 +1,4 @@
-import { BookOpen, Check, ChevronDown, ClipboardCopy, Download, Eye, FileInput, FilePlus2, FolderOpen, FolderSearch, EyeOff, X, PencilLine, Save, Search, Settings, SlidersHorizontal, SplitSquareHorizontal } from 'lucide-react'
-import { useSyncExternalStore } from 'react'
+import { BookOpen, Check, ChevronDown, Download, Eye, FileInput, FilePlus2, FolderOpen, FolderSearch, EyeOff, X, PencilLine, Save, Search, Settings, SlidersHorizontal, SplitSquareHorizontal } from 'lucide-react'
 import type { KeyboardEvent, MouseEvent, RefObject } from 'react'
 import type { RecentFile } from '../../domain/recentFiles'
 import type { AppMenuId } from '../../hooks/useAppMenu'
@@ -27,7 +26,6 @@ export function AppToolbar({
   onLanguage, onNew, onOpen, onOpenRecent, onOpenReadingSettings, onReveal,
   onSave, onSaveAs, onToggleMenu, onViewMode, onMenuKeyDown, onFind, findTitle, isFindOpen,
   onWindowPinError,
-  onCopyFormatted, hasPreviewSelection,
 }: {
   isExporting?: boolean
   saveStateLabel?: string
@@ -81,8 +79,6 @@ export function AppToolbar({
   findTitle?: string
   isFindOpen?: boolean
   onWindowPinError?: () => void
-  onCopyFormatted?: () => void
-  hasPreviewSelection?: () => boolean
 }) {
   const shortcuts = useShortcutSettings()
   const nativeFilesEnabled = nativeFileTitle === undefined
@@ -147,17 +143,9 @@ export function AppToolbar({
         </div> : null}
       </div>
       <div className="action-menu">
-        <button type="button" id="reading-menu-trigger" data-menu-trigger="reading" onMouseDown={(event) => {
-          // Keep the preview selection intact while opening the menu with the mouse.
-          if (event.button === 0 && hasPreviewSelection?.()) event.preventDefault()
-        }} onClick={() => onToggleMenu('reading')} aria-label={t.readingMenu} title={t.readingMenu} aria-haspopup="menu" aria-controls="reading-menu-panel" aria-expanded={activeMenu === 'reading'}><BookOpen aria-hidden="true" /><span>{t.readingMenu}</span><ChevronDown aria-hidden="true" /></button>
+        <button type="button" id="reading-menu-trigger" data-menu-trigger="reading" onClick={() => onToggleMenu('reading')} aria-label={t.readingMenu} title={t.readingMenu} aria-haspopup="menu" aria-controls="reading-menu-panel" aria-expanded={activeMenu === 'reading'}><BookOpen aria-hidden="true" /><span>{t.readingMenu}</span><ChevronDown aria-hidden="true" /></button>
         {activeMenu === 'reading' ? <div className="action-menu-panel action-menu-panel-compact" id="reading-menu-panel" role="menu" aria-labelledby="reading-menu-trigger">
           {onFind ? <button type="button" className={`action-menu-item${isFindOpen ? ' active' : ''}`} role="menuitem" onClick={onFind} disabled={isWelcomeVisible} aria-label={t.find} aria-expanded={isFindOpen} aria-controls="document-search-panel" title={shortcuts.isEnabled('find') ? findTitle ?? t.find : t.find}><Search aria-hidden="true" /><span>{t.find}</span>{shortcuts.isEnabled('find') ? <kbd aria-hidden="true">{formatShortcut({ key: 'f' })}</kbd> : null}</button> : null}
-          {onCopyFormatted && hasPreviewSelection ? <CopyFormattedMenuItem hasSelection={hasPreviewSelection}
-            t={t} onCopy={() => {
-              onCopyFormatted()
-              menuBarRef.current?.querySelector<HTMLButtonElement>('#reading-menu-trigger')?.focus()
-            }} /> : null}
           <button type="button" className="action-menu-item" role="menuitem" onClick={onOpenReadingSettings} aria-haspopup="dialog"><SlidersHorizontal aria-hidden="true" /><span>{t.readingSettings}</span></button>
         </div> : null}
       </div>
@@ -192,20 +180,4 @@ export function AppToolbar({
       }}
     /> : null}
   </header>
-}
-
-function subscribeToSelectionChange(listener: () => void) {
-  document.addEventListener('selectionchange', listener)
-  return () => document.removeEventListener('selectionchange', listener)
-}
-
-function CopyFormattedMenuItem({ hasSelection, onCopy, t }: {
-  hasSelection: () => boolean
-  onCopy: () => void
-  t: Translation
-}) {
-  const hasSelectionInPreview = useSyncExternalStore(subscribeToSelectionChange, hasSelection)
-  return <button type="button" className="action-menu-item" role="menuitem" onClick={onCopy} onMouseDown={(event) => {
-    if (event.button === 0 && hasSelectionInPreview) event.preventDefault()
-  }}><ClipboardCopy aria-hidden="true" /><span>{hasSelectionInPreview ? t.copyFormattedSelection : t.copyFormattedDocument}</span></button>
 }

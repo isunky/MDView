@@ -1,6 +1,9 @@
 import type { GithubAlertTitles } from '../../domain/githubAlerts'
 
 export type MarkdownPreviewLabels = {
+  previewContextMenu: string
+  copyFormattedSelection: string
+  copyFormattedDocument: string
   exportSelectionImage: string
   exportChapterImage: string
   githubAlertTitles: GithubAlertTitles

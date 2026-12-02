@@ -241,8 +241,6 @@ export const spanish: Translation = {
   unsaved: 'Sin guardar',
   find: 'Buscar',
   readingMenu: 'Lectura',
-  copyFormattedSelection: 'Copiar selección con formato',
-  copyFormattedDocument: 'Copiar todo con formato',
   copyFormattedSuccess: 'Contenido con formato copiado',
   copyFormattedEmpty: 'No hay contenido para copiar.',
   copyFormattedFailed: 'No se pudo copiar el contenido con formato.',
@@ -358,6 +356,9 @@ export const spanish: Translation = {
   reloadDiskVersion: 'Recargar desde el disco',
   retryFile: 'Reintentar',
   previewLabels: {
+    previewContextMenu: 'Acciones de vista previa',
+    copyFormattedSelection: 'Copiar selección con formato',
+    copyFormattedDocument: 'Copiar todo con formato',
     exportSelectionImage: 'Exportar selección como imagen larga',
     exportChapterImage: 'Exportar esta sección como imagen larga',
     githubAlertTitles: { note: 'Nota', tip: 'Consejo', important: 'Importante', warning: 'Advertencia', caution: 'Precaución' },
