@@ -94,4 +94,4 @@ MDView 是一款免费、无广告、以本地文件为核心的 Markdown 阅读
 - 本路线图只保留尚未完成或需要复核的工作；已交付能力以“当前版本基线”为准。
 - 开发时优先执行与改动相关的测试；完整测试、跨平台构建和端到端回归留给发布或高风险改动。
 - 完成任务时更新本文件及相关审查记录；README 继续面向最终用户，不承担详细工程待办。
-- 版本、分发和签名说明以 [`README.md`](README.md)、[`CODE_SIGNING_POLICY.md`](CODE_SIGNING_POLICY.md) 和对应 Release 信息为准。
+- 版本、分发和签名说明以 [`README.md`](README.md) 和对应 Release 信息为准。

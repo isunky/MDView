@@ -34,7 +34,6 @@ jobs:
       tag: ${{ steps.release.outputs.tag }}
       sha: ${{ steps.release.outputs.sha }}
       notes: ${{ steps.release.outputs.notes }}
-      authenticode_signing_enabled: ${{ steps.release.outputs.authenticode_signing_enabled }}
       updater_signing_enabled: ${{ steps.release.outputs.updater_signing_enabled }}
       signing_notes: ${{ steps.release.outputs.signing_notes }}
 
@@ -59,23 +58,10 @@ jobs:
           RELEASE_BUMP: ${{ inputs.bump }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           REPOSITORY: ${{ github.repository }}
-          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
-          SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-
-          required_authenticode_values=(
-            SIGNPATH_API_TOKEN
-            SIGNPATH_ORGANIZATION_ID
-          )
-          missing_authenticode_values=()
-          for value_name in "${required_authenticode_values[@]}"; do
-            if [[ -z "${!value_name}" ]]; then
-              missing_authenticode_values+=("$value_name")
-            fi
-          done
 
           required_updater_values=(
             TAURI_SIGNING_PRIVATE_KEY
@@ -88,14 +74,7 @@ jobs:
             fi
           done
 
-          if [[ ${#missing_authenticode_values[@]} -eq 0 ]]; then
-            authenticode_signing_enabled=true
-            signing_notes=$'## Code signing / 代码签名\n\nWindows release artifacts are signed through SignPath after manual approval. See the [code signing policy](https://github.com/isunky/MDView/blob/main/CODE_SIGNING_POLICY.md).\n\nWindows 发布包经人工审批后由 SignPath 签名。详见[代码签名政策](https://github.com/isunky/MDView/blob/main/CODE_SIGNING_POLICY.md)。'
-          else
-            authenticode_signing_enabled=false
-            signing_notes=$'## Code signing / 代码签名\n\nThis release is not Authenticode-signed because optional SignPath configuration is unavailable. Windows may show a security warning.\n\n本版本未进行 Authenticode 代码签名，因为可选的 SignPath 配置尚未完成。Windows 可能显示安全提示。'
-            echo "::warning::Authenticode signing is disabled because these configuration values are missing: ${missing_authenticode_values[*]}"
-          fi
+          signing_notes=$'## Windows code signing / Windows 代码签名\n\nThe Windows MSI and portable executable are not Authenticode-signed. Windows may show a security warning.\n\nWindows MSI 和绿色版程序未进行 Authenticode 签名，Windows 可能显示安全提示。'
 
           if [[ ${#missing_updater_values[@]} -eq 0 ]]; then
             updater_signing_enabled=true
@@ -107,7 +86,6 @@ jobs:
           fi
 
           signing_notes+=$'\n\n## macOS installation / macOS 安装\n\nThe Universal DMG is ad-hoc signed to prevent macOS from treating the GitHub download as damaged. It is not Apple-notarized, so macOS may require one-time approval through right-click **Open** or **Privacy & Security**. Download the DMG directly from this release; do not redistribute the extracted `.app` bundle.\n\nUniversal DMG 已进行 ad-hoc 签名，避免 macOS 将 GitHub 下载内容判定为“已损坏”。该版本尚未完成 Apple 公证，首次启动可能仍需右键选择“打开”，或在“隐私与安全性”中允许。请直接从本 Release 下载 DMG，不要转发解压后的 `.app` 应用包。'
-          echo "authenticode_signing_enabled=$authenticode_signing_enabled" >> "$GITHUB_OUTPUT"
           echo "updater_signing_enabled=$updater_signing_enabled" >> "$GITHUB_OUTPUT"
           {
             echo 'signing_notes<<EOF'
@@ -206,10 +184,11 @@ jobs:
     with:
       ref: ${{ needs.prepare.outputs.sha }}
       build_installers: true
-      sign_windows_artifacts: ${{ needs.prepare.outputs.authenticode_signing_enabled == 'true' }}
       sign_updater_artifacts: ${{ needs.prepare.outputs.updater_signing_enabled == 'true' }}
       retention_days: 7
-    secrets: inherit
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
   publish:
     name: Create Tag and GitHub Release

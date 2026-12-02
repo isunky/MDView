@@ -167,7 +167,7 @@ The macOS Universal DMG supports Intel and Apple Silicon on macOS 10.15+. It use
 msiexec /i MDView_x64.msi ASSOCIATE_MARKDOWN_FILES=0 /qn
 ```
 
-签名状态以各版本发布说明为准；详见[代码签名政策](CODE_SIGNING_POLICY.md)。 / See each release's signing status and the [code signing policy](CODE_SIGNING_POLICY.md).
+签名状态以对应的 [GitHub 发布说明](https://github.com/isunky/MDView/releases)为准。 / See the corresponding [GitHub release notes](https://github.com/isunky/MDView/releases) for signing status.
 
 </details>
 
@@ -360,13 +360,12 @@ Pushes and PRs run quality checks; manual CI runs also build desktop installers.
 
 | 集成 / Integration | 配置 / Configuration |
 | --- | --- |
-| Windows SignPath | Secret: `SIGNPATH_API_TOKEN`；Variable: `SIGNPATH_ORGANIZATION_ID` |
 | Tauri updater | Secrets: `TAURI_SIGNING_PRIVATE_KEY`、`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` |
 | Edge Add-ons | Secret: `EDGE_ADDONS_API_KEY`；Variables: `EDGE_ADDONS_CLIENT_ID`、`EDGE_ADDONS_PRODUCT_ID` |
 
-SignPath 签名仅用于 Release，需完成配置与审批；Edge 首次发布需在 Microsoft Partner Center 创建产品。macOS Developer ID 签名与公证尚未配置。
+Windows 发布包不做 Authenticode 签名；MSI 应用内更新仍通过独立的 Tauri 签名验证。Edge 首次发布需在 Microsoft Partner Center 创建产品。macOS Developer ID 签名与公证尚未配置。
 
-SignPath signing applies to releases after configuration and approval. Create the initial Edge product in Microsoft Partner Center. macOS Developer ID signing and notarization are not yet configured.
+Windows release packages are not Authenticode-signed. MSI in-app updates still use separate Tauri signature verification. Create the initial Edge product in Microsoft Partner Center. macOS Developer ID signing and notarization are not yet configured.
 
 </details>
 
