@@ -108,6 +108,41 @@ test('embeds Mermaid PNGs in Word from edit mode and falls back per diagram', as
   }
 })
 
+test('copies both clipboard formats for a preview selection and the whole document', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.getByRole('textbox', { name: 'Markdown source' }).fill('# Summary\n\n**Key finding** and details.\n\n| A | B |\n| --- | --- |\n| One | Two |')
+  await page.getByRole('button', { name: 'Preview markdown' }).click()
+  await page.locator('.markdown-preview strong').evaluate((element) => {
+    window.getSelection()!.selectAllChildren(element)
+  })
+
+  const readClipboard = () => page.evaluate(async () => {
+    const [item] = await navigator.clipboard.read()
+    return {
+      html: await (await item.getType('text/html')).text(),
+      text: await (await item.getType('text/plain')).text(),
+    }
+  })
+  await page.getByRole('button', { name: 'Reading', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Copy formatted selection', exact: true }).click()
+  await expect(page.getByText('Formatted content copied')).toBeVisible()
+  const selected = await readClipboard()
+  expect(selected.text).toBe('Key finding')
+  expect(selected.html).toContain('<strong>Key finding</strong>')
+  expect(selected.html).not.toContain('Summary')
+
+  await page.evaluate(() => {
+    window.getSelection()!.removeAllRanges()
+    Object.defineProperty(window, 'ClipboardItem', { configurable: true, value: undefined })
+  })
+  await page.getByRole('button', { name: 'Reading', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Copy full document with formatting', exact: true }).click()
+  await expect.poll(async () => (await readClipboard()).text).toContain('One\tTwo')
+  const full = await readClipboard()
+  expect(full.html).toContain('<h1>Summary</h1>')
+  expect(full.html).toContain('<table')
+})
+
 test('keeps a long preview scrollable', async ({ page }) => {
   const content = Array.from({ length: 300 }, (_, index) => `## Section ${index + 1}\n\nParagraph ${index + 1}.`).join('\n\n')
   await page.getByRole('textbox', { name: 'Markdown source' }).fill(content)

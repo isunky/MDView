@@ -53,6 +53,8 @@ import { useReadingPreferences } from './hooks/useReadingPreferences'
 import { useTransientToast } from './hooks/useTransientToast'
 import { useSplitScrollSync } from './hooks/useSplitScrollSync'
 import { useDocumentExport } from './hooks/useDocumentExport'
+import { buildFormattedClipboardContent, getPreviewSelection } from './domain/formattedClipboardContent'
+import { writeFormattedClipboard } from './platform/formattedClipboard'
 import type { FileAccess } from './platform/fileAccess'
 import type { DocxImportStatus } from './platform/fileAccess'
 import { openExternalLink } from './platform/externalLinks'
@@ -397,6 +399,30 @@ function AppWorkspace({
   })
 
   const prepareExportPreview = useCallback(() => flushSync(() => freezePreview()), [freezePreview])
+  const hasPreviewSelection = useCallback(() => getPreviewSelection(previewRef.current) !== null, [])
+
+  async function handleCopyFormatted() {
+    const selection = getPreviewSelection(previewRef.current)
+    closeMenu()
+    try {
+      if (!selection) prepareExportPreview()
+      const preview = previewRef.current
+      if (!preview) {
+        showAppToast(t.copyFormattedFailed)
+        return
+      }
+      const payload = buildFormattedClipboardContent(preview, selection)
+      if (!payload.text && !payload.html.includes('<img ')) {
+        showAppToast(t.copyFormattedEmpty)
+        return
+      }
+      await writeFormattedClipboard(payload)
+      showAppToast(t.copyFormattedSuccess)
+    } catch {
+      showAppToast(t.copyFormattedFailed)
+    }
+  }
+
   const { exportDocx: handleExportDocx, exportHtml: handleExportHtml, exportPdf: handleExportPdf,
     isExporting, lastExportPath } = useDocumentExport({
     closeMenu,
@@ -537,6 +563,8 @@ function AppWorkspace({
         onOpen={() => void handleOpenFileWithPreviewPreload()}
         onOpenRecent={(path) => void handleOpenRecentFileWithPreviewPreload(path)}
         onOpenReadingSettings={handleOpenReadingSettings}
+        onCopyFormatted={!isWelcomeVisible && viewMode !== 'edit' ? () => void handleCopyFormatted() : undefined}
+        hasPreviewSelection={hasPreviewSelection}
         onFind={documentSearch.open}
         isFindOpen={documentSearch.isOpen}
         findTitle={withShortcutTitle(t.find, { key: 'f' }, shortcutPlatform)}
