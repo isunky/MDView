@@ -1,26 +1,18 @@
 import { invoke } from '@tauri-apps/api/core'
 
-export type SectionImageFile = { blob: Blob; filename: string; extension: 'png' | 'zip' }
+export type SectionImageFile = { blob: Blob; filename: string }
 
-export async function packageSectionImages(pages: Blob[], title: string): Promise<SectionImageFile> {
+export function createSectionImageFile(blob: Blob, title: string): SectionImageFile {
   const stem = Array.from(title.replace(/[<>:"/\\|?*]/g, '-').trim())
     .filter((character) => character.charCodeAt(0) >= 32)
     .slice(0, 100).join('').replace(/[. ]+$/g, '') || 'MDView'
-  if (pages.length === 1) return { blob: pages[0], filename: `${stem}.png`, extension: 'png' }
-  const { default: JSZip } = await import('jszip')
-  const archive = new JSZip()
-  for (const [index, page] of pages.entries()) {
-    archive.file(`${stem}-${String(index + 1).padStart(2, '0')}.png`, await page.arrayBuffer())
-  }
-  return { blob: await archive.generateAsync({ type: 'blob' }), filename: `${stem}.zip`, extension: 'zip' }
+  return { blob, filename: `${stem}.png` }
 }
 
-export async function saveSectionImageFile({ blob, filename, extension }: SectionImageFile): Promise<string | null> {
+export async function saveSectionImageFile({ blob, filename }: SectionImageFile): Promise<string | null> {
   if ('__TAURI_INTERNALS__' in window) {
     const bytes = Array.from(new Uint8Array(await blob.arrayBuffer()))
-    return extension === 'png'
-      ? invoke('export_preview_image_dialog', { bytes, defaultPath: filename, extension })
-      : invoke('export_section_image_archive_dialog', { bytes, defaultPath: filename })
+    return invoke('export_preview_image_dialog', { bytes, defaultPath: filename, extension: 'png' })
   }
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')

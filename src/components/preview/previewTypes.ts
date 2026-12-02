@@ -1,6 +1,8 @@
 import type { GithubAlertTitles } from '../../domain/githubAlerts'
 
 export type MarkdownPreviewLabels = {
+  exportSelectionImage: string
+  exportChapterImage: string
   githubAlertTitles: GithubAlertTitles
   footnoteSection: string
   footnoteTitle: (number: string) => string

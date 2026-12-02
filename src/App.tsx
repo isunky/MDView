@@ -566,7 +566,6 @@ function AppWorkspace({
         onOpenRecent={(path) => void handleOpenRecentFileWithPreviewPreload(path)}
         onOpenReadingSettings={handleOpenReadingSettings}
         onCopyFormatted={!isWelcomeVisible && viewMode !== 'edit' ? () => void handleCopyFormatted() : undefined}
-        onExportSectionImage={!isWelcomeVisible && viewMode !== 'edit' ? () => void handleExportSectionImage() : undefined}
         hasPreviewSelection={hasPreviewSelection}
         onFind={documentSearch.open}
         isFindOpen={documentSearch.isOpen}
@@ -769,6 +768,8 @@ function AppWorkspace({
               sourcePath={markdownDocument.path}
               readLocalImageFile={fileAccess.readLocalImageFile}
               onOpenMarkdownLink={handleOpenMarkdownLink}
+              onExportSectionImage={viewMode !== 'edit' ? handleExportSectionImage : undefined}
+              isExportingImage={isExporting}
               labels={t.previewLabels}
               searchQuery={viewMode === 'preview' ? documentSearch.appliedQuery : ''}
               activeSearchIndex={documentSearch.activeIndex}

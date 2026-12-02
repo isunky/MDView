@@ -42,13 +42,15 @@
 
 首次使用或想了解更多操作，可查看[图文使用手册](docs/USER_GUIDE.zh-CN.md)。
 
-AI 写好的方案、平时积累的笔记，或是项目里的技术文档，用 MDView 打开就能舒舒服服地读。它是一款轻量的 Markdown 阅读器，界面简洁，打开轻快，免费无广告，也不需要注册账号。遇到需要修改的地方，直接编辑；整理好之后，也可以转换成便于分享的文档。
+AI 写的方案、平时积累的笔记，或是项目里的技术文档，用 MDView 打开就能直接阅读。界面简洁，打开轻快，免费无广告，不用注册账号。需要改几处，可以直接编辑；想发给别人，可以挑一段分享，也可以导出整份文档。
 
 ### 收到一份 AI 生成的长文，先好好读一遍
 
 让 AI 帮忙整理了一份方案、报告或学习笔记？把内容保存为 `.md` 或 `.markdown` 文件，用 MDView 打开，正文、表格、任务列表和代码就能清晰呈现。阅读时可以调整字体、字号、行距、正文宽度和缩放；主题支持浅色、深色或跟随系统，桌面版还可以使用电脑中已安装的字体。
 
 内容很长也不用反复翻找：左侧目录可以直接跳到需要的章节，当前章节会随正文滚动高亮。目录可以关闭、调整宽度和显示层级；下次打开同一文件，还能回到上次的阅读位置和视图。
+
+遇到脚注，点一下编号就能在原处查看，不用来回跳到文末。README 和操作指南里的 GitHub 风格提示块（如 `[!TIP]` 和 `[!WARNING]`）会显示图标和标题，扫读时也能分清建议和警告。
 
 ### 看技术文档时，图表和公式都在原处
 
@@ -74,11 +76,13 @@ AI 写好的方案、平时积累的笔记，或是项目里的技术文档，�
 
 文档保存在自己的设备上。需要整理最近文件列表时，可以移除记录，或暂时隐藏文件名和路径。文件被其他程序修改时，MDView 会提醒你处理，避免无意覆盖。未保存的内容会备份为本地草稿，重新启动时可选择恢复，再由你决定何时保存到文件。
 
-### 接到 Word 材料，整理后再分享
+### 发一段内容，或交付整份文档
+
+只想把一个结论或一张表发给同事？在「阅读」菜单里，可以复制选区或全文的排版内容，贴到支持富文本的邮件或文档里。想把一段内容连同排版一起发出去，可以在预览中右键，把选区或所在章节导出为一张浅色 PNG 长图。
 
 手头有 Word 文档？可以将 `.docx` 导入为 Markdown 草稿，修改后保存成 `.md`，原文件不会被改动。转换在本机进行；首次使用时需要准备 Python 和转换组件，下载组件需要联网。
 
-整理好内容后，可以导出排版整洁的 Word、独立 HTML，或通过系统打印生成 PDF。导出的 Word 正文可继续编辑，Mermaid 图表也会以图片随文保留。导出 HTML 或 Word 后，可以直接打开文件或所在文件夹。
+需要交付整份材料时，可以导出排版整洁的 Word、独立 HTML，或通过系统打印生成 PDF。Word 正文可以继续编辑，Mermaid 图表以图片保留；单张图没能渲染时，只保留该图的源码，不影响其他内容。导出 HTML 或 Word 后，可以直接打开文件或所在文件夹。
 
 更多产品设计背景可阅读[《给 Markdown 一个好读的家：我为什么做了 MDView》](docs/articles/MDView-wechat-intro.zh-CN.md)。
 
@@ -86,13 +90,17 @@ AI 写好的方案、平时积累的笔记，或是项目里的技术文档，�
 
 **A comfortable place to read Markdown.**
 
-Whether it's an AI-generated plan, a collection of notes, or project documentation, MDView makes it easy to settle in and read. It's a lightweight Markdown reader with a clean interface: quick to open, free and ad-free, with no account required. When something needs changing, you can edit it on the spot or turn it into a document that's ready to share.
+Open an AI-generated plan, a collection of notes, or a project's documentation and start reading. MDView is lightweight, quick to open, free and ad-free, with no account required. Make a quick edit, share just the part someone needs, or export the whole document.
+
+The [illustrated user guide](docs/USER_GUIDE.zh-CN.md) is available in Chinese.
 
 ### Read an AI-generated document from start to finish
 
 Turn an AI-generated plan, report, or study note into an `.md` or `.markdown` file, then open it in MDView to read the text, tables, task lists, and code in a clear layout. Choose a light, dark, or system theme, adjust the typography and zoom, or use a font already installed on your computer in the desktop app.
 
 Use the outline to find your way through a long document; the current section stays highlighted as you scroll. Hide it when you need more room, or adjust its width and heading depth. When you come back to the file, MDView picks up your reading position and view.
+
+Click a footnote number to read it in place instead of jumping to the end of the document. GitHub-style alerts such as `[!TIP]` and `[!WARNING]` have distinct icons and headings, so tips and warnings are easy to spot.
 
 ### Explore diagrams and formulas in technical documents
 
@@ -118,15 +126,19 @@ Find shows how many matches there are and lets you move between them; in the edi
 
 Your documents stay on your device. You can remove recent-file entries or temporarily hide their names and paths. If another app changes a file, MDView warns you before an accidental overwrite. Unsaved work is backed up locally and can be restored on the next launch; you remain in control of when to save it to a file.
 
-### Turn Word materials into something ready to share
+### Share an excerpt or deliver the whole document
+
+Need to send a conclusion or a table? Use the Reading menu to copy a selection or the whole document with formatting, then paste it into a document or email that supports rich text. To share the rendered layout as an image, right-click the selection or section in the preview and export it as a single light-background PNG.
 
 Have a Word document to work with? Import a `.docx` as a Markdown draft, edit it, and save it as `.md`; the original Word file stays untouched. Conversion takes place locally. First-time setup requires Python and conversion components, and downloading those components requires internet access.
 
-When you're ready to share, export a neatly formatted Word document or standalone HTML, or use system printing to create a PDF. The Word document stays editable, with Mermaid diagrams embedded as images. After exporting HTML or Word, you can open the file or its folder straight away.
+When you need to share the whole document, export it to Word or standalone HTML, or use system printing to create a PDF. Word text stays editable and Mermaid diagrams are embedded as images. If a diagram cannot render, only that diagram falls back to source code. After exporting to HTML or Word, you can open the file or its folder directly.
 
 ## 下载与安装 / Installation
 
 从 [GitHub Releases](https://github.com/isunky/MDView/releases/latest) 选择适合的版本。 / Choose a package from GitHub Releases.
+
+上文介绍的是主分支功能，部分改进可能尚未进入安装包，实际可用功能以对应的发布说明为准。 / The features above describe the main branch. Check the release notes to see what's included in your download.
 
 | 平台 / Platform | 推荐方式 / Recommended option |
 | --- | --- |
@@ -182,7 +194,7 @@ msiexec /i MDView_x64.msi ASSOCIATE_MARKDOWN_FILES=0 /qn
 
 无需先熟悉编译命令，让能操作本地终端的 AI 编程工具协助完成：
 
-1. 从 [Releases](https://github.com/isunky/MDView/releases/latest) 下载 **Source code (zip)** 并解压。
+1. 需要编译正式版本时，从 [Releases](https://github.com/isunky/MDView/releases/latest) 下载 **Source code (zip)**；想体验尚未发布的功能时，下载 [主分支源码](https://github.com/isunky/MDView/archive/refs/heads/main.zip)。下载后解压。
 2. 用 AI 编程工具打开解压后的项目文件夹。Mac 版本需在 Mac 上编译，Windows 版本需在 Windows 上编译。
 3. 发送下方对应的提示词，按提示完成必要的环境安装，等待 AI 给出安装包位置。
 
@@ -216,7 +228,7 @@ msiexec /i MDView_x64.msi ASSOCIATE_MARKDOWN_FILES=0 /qn
 <details>
 <summary>English instructions and ready-to-use prompts</summary>
 
-Download a release's **Source code (zip)** and extract it. Open the project folder in an AI coding tool with local terminal access, then send the appropriate prompt below. Build on the target platform: macOS on a Mac, Windows on Windows. Initial setup requires internet access; follow any dependency installation steps the tool presents.
+Download **Source code (zip)** from [Releases](https://github.com/isunky/MDView/releases/latest) to build a published version, or download the [main branch source](https://github.com/isunky/MDView/archive/refs/heads/main.zip) to try unreleased features. Extract it, open the project folder in an AI coding tool with local terminal access, and send the appropriate prompt below. Build on the target platform: macOS on a Mac, Windows on Windows. Initial setup requires internet access.
 
 **macOS**
 
