@@ -74,8 +74,6 @@ const ShortcutsDialog = lazy(() => import('./components/dialogs/ShortcutsDialog'
 type ViewMode = ReadingViewMode
 
 type AppProps = {
-  initialDocument?: {title:string;content:string}
-  renderShareActions?: (props:{content:string;title:string;exportHtml:()=>void;exportPdf:()=>void;busy:boolean}) => import('react').ReactNode
   appUpdateClient?: AppUpdateClient
   fileAccess: FileAccess
   initialLanguage?: AppLanguage
@@ -91,8 +89,6 @@ type AppWorkspaceProps = Omit<AppProps, 'initialLanguage'> & {
 }
 
 function AppWorkspace({
-  initialDocument,
-  renderShareActions,
   appUpdateClient = unsupportedAppUpdateClient,
   fileAccess,
   language,
@@ -167,7 +163,6 @@ function AppWorkspace({
     statusMessage,
     transformDocumentContent,
   } = useDocumentController({
-    initialDocument,
     fileAccess,
     draftBackupFailedMessage: t.draftBackupFailed,
     externalFileUpdatedMessage: t.externalFileUpdated,
@@ -478,7 +473,6 @@ function AppWorkspace({
     [markdownDocument.content],
   )
 
-  const [initialSession]=useState(documentSessionId)
   const welcomeStatus = !['saved', 'opened', 'unsaved'].includes(statusMessage)
     ? statusMessage
     : null
@@ -559,9 +553,6 @@ function AppWorkspace({
         }}
       />
 
-      {!isWelcomeVisible && initialDocument && initialSession===documentSessionId && renderShareActions?.({
-        content:markdownDocument.content,title:markdownDocument.title,exportHtml:handleExportHtml,exportPdf:handleExportPdf,busy:isExporting,
-      })}
       {isWelcomeVisible ? (
         <WelcomeWorkspace
           showDesktopDownload={showDesktopDownload}

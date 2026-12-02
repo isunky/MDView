@@ -1,21 +1,5 @@
 {
-  "chatHtml": { "message": "Compartir archivo HTML" },
-  "chatRetry": { "message": "Volver a la conversación y reintentar" },
-  "chatExport": { "message": "Abrir respuestas seleccionadas en MDView" },
-  "chatOpen": { "message": "Abrir página en MDView" },
-  "chatAnswer": { "message": "Respuesta" },
-  "chatPrompt": { "message": "Pregunta" },
-  "chatInclude": { "message": "Incluir preguntas correspondientes" },
-  "chatAll": { "message": "Seleccionar toda la conversación" },
-  "chatPreview": { "message": "Abrir en MDView" },
-  "chatCancel": { "message": "Cancelar" },
-  "chatWorking": { "message": "Recopilando…" },
-  "chatChoose": { "message": "Selecciona una respuesta." },
-  "chatFailed": { "message": "No se pudo leer. Vuelve a abrir la exportación." },
-  "chatIncomplete": { "message": "No se pudo verificar la integridad" },
-  "chatMissing": { "message": "Imagen incompleta" },
-  "chatPartial": { "message": "Abrir solo el contenido disponible" },
-  "chatPrint": { "message": "Imprimir / Guardar PDF" },
+  "importingPage": { "message": "Importando página…" },
   "extensionName": {
     "message": "MDView"
   },

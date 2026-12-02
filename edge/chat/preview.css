@@ -1,6 +1,0 @@
-.chat-share-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 14px;border-bottom:1px solid var(--border);background:var(--app-bg);color:var(--text)}
-.chat-share-actions button,.chat-import-warning button{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid transparent;border-radius:4px;background:transparent;color:inherit;font:inherit;cursor:pointer}
-.chat-share-actions button:first-child,.chat-import-warning button:last-child{background:#11675e;color:white}
-.chat-share-actions button:hover{border-color:currentColor}.chat-share-actions button:disabled{opacity:.5}
-.chat-import-warning{font:16px/1.65 system-ui;max-width:640px;margin:40px auto;padding:16px}
-@media print{.chat-share-actions,.chat-import-warning{display:none}}

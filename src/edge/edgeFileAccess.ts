@@ -21,6 +21,27 @@ type StoredFileHandle = {
   handle: FileSystemFileHandle
 }
 
+let startupImport: Promise<OpenedMarkdownFile | null> | undefined
+
+async function readImportedPage(): Promise<OpenedMarkdownFile | null> {
+  const id = new URLSearchParams(location.search).get('import')
+  if (!id) return null
+  try {
+    const imported = await chrome.runtime.sendMessage({ type: 'read-web-import', id })
+    if (!isImportedPage(imported)) return null
+    const content = imported.format === 'html'
+      ? (await import('./webPageMarkdown')).convertWebPageToMarkdown(imported.content)
+      : imported.content
+    return {
+      path: `edge-page://${id}/${imported.title || 'webpage.md'}`,
+      content,
+      revision: await createRevision(content),
+    }
+  } catch {
+    return null
+  }
+}
+
 export const edgeFileAccess: FileAccess = {
   supportsNativeFiles: supportsFileSystemAccess(),
   supportsImageImport: false,
@@ -114,16 +135,8 @@ export const edgeFileAccess: FileAccess = {
     throw new Error('Image import is not yet available in the Edge extension.')
   },
 
-  async readStartupMarkdownFile() {
-    const payload = await chrome.storage.session.get('mdviewImportedPage')
-    const imported = payload.mdviewImportedPage
-    await chrome.storage.session.remove('mdviewImportedPage')
-    if (!isImportedPage(imported)) return null
-    return {
-      path: `edge-page://${imported.id}/${imported.title || 'webpage.md'}`,
-      content: imported.content,
-      revision: await createRevision(imported.content),
-    }
+  readStartupMarkdownFile() {
+    return startupImport ??= readImportedPage()
   },
 
   async listenForOpenedFiles() {
@@ -228,9 +241,8 @@ function isNotFoundError(error: unknown) {
   return error instanceof DOMException && error.name === 'NotFoundError'
 }
 
-function isImportedPage(value: unknown): value is { id: string; title: string; content: string } {
+function isImportedPage(value: unknown): value is { title: string; content: string; format: 'html' | 'markdown' } {
   return Boolean(value) && typeof value === 'object' &&
-    typeof (value as Record<string, unknown>).id === 'string' &&
     typeof (value as Record<string, unknown>).content === 'string' &&
     typeof (value as Record<string, unknown>).title === 'string'
 }
