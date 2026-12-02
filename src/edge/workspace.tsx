@@ -11,7 +11,8 @@ bootstrapReadingTheme(loadReadingPreferences, (preferences, systemTheme) =>
   resolveEffectiveReadingTheme(preferences.themeMode, systemTheme),
 )
 
-createRoot(document.getElementById('root')!).render(
+export function mountWorkspace() {
+  createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App
       appUpdateClient={unsupportedAppUpdateClient}
@@ -20,4 +21,5 @@ createRoot(document.getElementById('root')!).render(
       showDesktopDownload
     />
   </StrictMode>,
-)
+  )
+}

@@ -1,0 +1,16 @@
+.edge-startup {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 9px;
+  background: light-dark(#f5f8f8, #172021);
+  color: light-dark(#172524, #e1ebea);
+  color-scheme: light dark;
+  text-align: center;
+  font: 14px/1.5 system-ui, sans-serif;
+}
+.edge-startup img { width: 44px; height: 44px; }
+#import-status { min-height: 1.5em; color: light-dark(#4b6260, #b0c7c5); }
+body { margin: 0; }
+

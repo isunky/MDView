@@ -6,7 +6,13 @@
     <title>MDView</title>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="../src/edge/main.tsx"></script>
+    <div id="root">
+      <div class="edge-startup" role="status">
+        <img src="/icons/64.png" alt="" width="44" height="44" />
+        <strong>MDView</strong>
+        <span id="import-status"></span>
+      </div>
+    </div>
+    <script type="module" src="../src/edge/startup.ts"></script>
   </body>
 </html>
