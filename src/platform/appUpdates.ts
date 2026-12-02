@@ -4,7 +4,7 @@ import { openExternalLink } from './externalLinks'
 
 export const LATEST_RELEASE_URL = 'https://github.com/isunky/MDView/releases/latest'
 
-export type AppDistribution = 'windows-installed' | 'windows-portable' | 'unsupported'
+export type AppDistribution = 'windows-installed' | 'windows-portable' | 'windows-packaged' | 'unsupported'
 
 export type AppUpdateCandidate = {
   currentVersion: string
@@ -128,7 +128,10 @@ function isTauriRuntime(): boolean {
 }
 
 function isAppDistribution(value: string): value is AppDistribution {
-  return value === 'windows-installed' || value === 'windows-portable' || value === 'unsupported'
+  return value === 'windows-installed'
+    || value === 'windows-portable'
+    || value === 'windows-packaged'
+    || value === 'unsupported'
 }
 
 export function isWindowsDistribution(distribution: AppDistribution): boolean {

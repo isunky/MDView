@@ -177,6 +177,7 @@ npm run desktop:dev
 | --- | --- |
 | Windows MSI | `npm run desktop:build -- --bundles msi` |
 | Windows MSI + Portable ZIP + SHA-256 | `npm run package:windows` |
+| Microsoft Store MSIX | [`docs/WINDOWS-MSIX.md`](docs/WINDOWS-MSIX.md) |
 | macOS DMG | `npm run desktop:build -- --bundles dmg` |
 | Edge ZIP | `npm run edge:package` |
 

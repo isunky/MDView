@@ -545,7 +545,7 @@ function AppWorkspace({
         recentFiles={recentFiles}
         saveAsTitle={saveAsTitle}
         saveTitle={saveTitle}
-        supportsAppUpdates={supportsAppUpdates}
+        supportsAppUpdates={supportsAppUpdates && distribution !== 'windows-packaged'}
         showDesktopDownload={showDesktopDownload}
         t={t}
         updateActionTitle={updateActionTitle}

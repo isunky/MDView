@@ -211,6 +211,10 @@ jobs:
           path: release-assets
           merge-multiple: true
 
+      - name: Keep Store-submission MSIX out of public release assets
+        shell: bash
+        run: rm -f release-assets/*.msix
+
       - name: Prepare release notes
         shell: bash
         env:

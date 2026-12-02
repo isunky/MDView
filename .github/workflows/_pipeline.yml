@@ -142,6 +142,39 @@ jobs:
         shell: pwsh
         run: npm run tauri -- build --bundles msi --ci
 
+      - name: Validate Microsoft Store package identity configuration
+        id: msix-config
+        shell: pwsh
+        env:
+          MSIX_PACKAGE_IDENTITY_NAME: ${{ vars.MSIX_PACKAGE_IDENTITY_NAME }}
+          MSIX_PACKAGE_PUBLISHER: ${{ vars.MSIX_PACKAGE_PUBLISHER }}
+        run: |
+          $identityName = $env:MSIX_PACKAGE_IDENTITY_NAME
+          $publisher = $env:MSIX_PACKAGE_PUBLISHER
+          if ([string]::IsNullOrWhiteSpace($identityName) -or [string]::IsNullOrWhiteSpace($publisher)) {
+            Write-Host "::warning::Store MSIX packaging skipped. Configure repository variables MSIX_PACKAGE_IDENTITY_NAME and MSIX_PACKAGE_PUBLISHER to enable it."
+            "enabled=false" >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+          "enabled=true" >> $env:GITHUB_OUTPUT
+
+      - name: Build unsigned Store-submission MSIX
+        if: ${{ steps.msix-config.outputs.enabled == 'true' }}
+        shell: pwsh
+        env:
+          MSIX_PACKAGE_IDENTITY_NAME: ${{ vars.MSIX_PACKAGE_IDENTITY_NAME }}
+          MSIX_PACKAGE_PUBLISHER: ${{ vars.MSIX_PACKAGE_PUBLISHER }}
+        run: npm run package:msix:windows -- -SkipBuild
+
+      - name: Upload Store-submission MSIX
+        if: ${{ steps.msix-config.outputs.enabled == 'true' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: mdview-windows-msix-store-submission
+          path: src-tauri/target/release/bundle/msix/*.msix
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention_days }}
+
 
       - name: Create updater signature
         if: ${{ inputs.sign_updater_artifacts }}

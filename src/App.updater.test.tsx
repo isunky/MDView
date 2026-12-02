@@ -50,6 +50,24 @@ describe('App', () => {
     expect(screen.queryByRole('dialog', { name: 'Software Update' })).not.toBeInTheDocument()
   })
 
+  it('hides MSI updater controls for packaged Windows builds', async () => {
+    const user = userEvent.setup()
+    const appUpdateClient: AppUpdateClient = {
+      getDistribution: vi.fn(async (): Promise<AppDistribution> => 'windows-packaged'),
+      checkForUpdate: vi.fn(async () => null),
+      downloadAndInstall: vi.fn(async () => undefined),
+      openLatestRelease: vi.fn(async () => undefined),
+    }
+    renderApp({ appUpdateClient, fileAccess: createFileAccess() })
+
+    await waitFor(() => {
+      expect(appUpdateClient.getDistribution).toHaveBeenCalled()
+    })
+    await openAppMenu(user)
+
+    expect(screen.queryByRole('menuitem', { name: 'Check for Updates' })).not.toBeInTheDocument()
+  })
+
   it('closes and ignores an in-progress update check', async () => {
     const user = userEvent.setup()
     let resolveCheck: (candidate: AppUpdateCandidate | null) => void = () => undefined
