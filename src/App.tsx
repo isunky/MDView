@@ -53,7 +53,8 @@ import { useReadingPreferences } from './hooks/useReadingPreferences'
 import { useTransientToast } from './hooks/useTransientToast'
 import { useSplitScrollSync } from './hooks/useSplitScrollSync'
 import { useDocumentExport } from './hooks/useDocumentExport'
-import { buildFormattedClipboardContent, getPreviewSelection } from './domain/formattedClipboardContent'
+import { buildFormattedClipboardContent } from './domain/formattedClipboardContent'
+import { getPreviewSelection } from './domain/previewSelection'
 import { writeFormattedClipboard } from './platform/formattedClipboard'
 import type { FileAccess } from './platform/fileAccess'
 import type { DocxImportStatus } from './platform/fileAccess'
@@ -424,6 +425,7 @@ function AppWorkspace({
   }
 
   const { exportDocx: handleExportDocx, exportHtml: handleExportHtml, exportPdf: handleExportPdf,
+    exportSectionImage: handleExportSectionImage,
     isExporting, lastExportPath } = useDocumentExport({
     closeMenu,
     preparePreview: prepareExportPreview,
@@ -564,6 +566,7 @@ function AppWorkspace({
         onOpenRecent={(path) => void handleOpenRecentFileWithPreviewPreload(path)}
         onOpenReadingSettings={handleOpenReadingSettings}
         onCopyFormatted={!isWelcomeVisible && viewMode !== 'edit' ? () => void handleCopyFormatted() : undefined}
+        onExportSectionImage={!isWelcomeVisible && viewMode !== 'edit' ? () => void handleExportSectionImage() : undefined}
         hasPreviewSelection={hasPreviewSelection}
         onFind={documentSearch.open}
         isFindOpen={documentSearch.isOpen}

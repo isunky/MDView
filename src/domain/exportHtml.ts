@@ -156,6 +156,30 @@ body {
   margin-bottom: 0;
 }
 
+.markdown-preview blockquote.github-alert {
+  border: 1px solid #d9e0e5;
+  border-inline-start: 4px solid var(--github-alert-light, #26323f);
+  border-radius: 6px;
+  color: #26323f;
+  background: #f8fafb;
+}
+
+.markdown-preview .github-alert .github-alert-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  margin: 0 0 0.45em;
+  color: var(--github-alert-light, #26323f);
+  break-after: avoid;
+}
+
+.markdown-preview .github-alert-title strong { color: inherit; }
+.github-alert-title svg { width: 1em; height: 1em; flex: none; }
+
+@media print {
+  .markdown-preview blockquote.github-alert { background: none; }
+}
+
 .table-scroll {
   overflow: auto;
   border: 1px solid #d9e0e5;
@@ -383,6 +407,10 @@ export function buildExportHtml({ title, lang, contentHtml, mathStyles = '' }: B
     '</body>',
     '</html>',
   ].join('\n')
+}
+
+export function getExportContentStyles() {
+  return exportStyles + highlightStyles
 }
 
 export {

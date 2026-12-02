@@ -44,6 +44,7 @@ import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import remarkMath from 'remark-math'
 import { remarkCjkStrong } from './remarkCjkStrong'
+import { defaultGithubAlertTitles, getGithubAlertKind, githubAlerts, remarkGithubAlerts, type GithubAlertTitles } from './githubAlerts'
 import type { InlineMath, Math as MarkdownMath } from 'mdast-util-math'
 import { resolveLocalMarkdownResource } from './localMarkdownResources'
 import { createExportDisplayTitle } from './exportDisplayTitle'
@@ -54,9 +55,11 @@ type BuildExportDocxOptions = {
   content: string
   sourcePath: string | null
   readLocalImageFile: (path: string) => Promise<LocalImageFile>
+  githubAlertTitles?: GithubAlertTitles
 }
 
 type ConversionContext = {
+  githubAlertTitles: GithubAlertTitles
   sourceContent: string
   sourcePath: string | null
   readLocalImageFile: (path: string) => Promise<LocalImageFile>
@@ -119,10 +122,12 @@ export async function buildExportDocx({
   content,
   sourcePath,
   readLocalImageFile,
+  githubAlertTitles = defaultGithubAlertTitles,
 }: BuildExportDocxOptions): Promise<DocxExportResult> {
-  const processor = unified().use(remarkParse).use(remarkGfm).use(remarkMath).use(remarkCjkStrong)
+  const processor = unified().use(remarkParse).use(remarkGfm).use(remarkMath).use(remarkGithubAlerts).use(remarkCjkStrong)
   const tree = processor.runSync(processor.parse(content), { value: content }) as Root
   const context: ConversionContext = {
+    githubAlertTitles,
     sourceContent: content,
     sourcePath,
     readLocalImageFile,
@@ -279,8 +284,22 @@ async function convertBlock(
     }
     case 'list':
       return convertList(node, context, listLevel)
-    case 'blockquote':
+    case 'blockquote': {
+      const kind = getGithubAlertKind(node.data?.hProperties?.className)
+      if (kind) {
+        const color = githubAlerts[kind].light.slice(1).toUpperCase()
+        return [
+          new Paragraph({
+            children: [new TextRun({ text: context.githubAlertTitles[kind], bold: true, color })],
+            spacing: { before: 180, after: 80 },
+            border: { left: { style: BorderStyle.SINGLE, size: 14, color, space: 8 } },
+            keepNext: node.children.length > 0,
+          }),
+          ...await convertBlocks(node.children, context, listLevel),
+        ]
+      }
       return convertBlockquote(node.children, context)
+    }
     case 'code':
       return [isMermaidLanguage(node.lang)
         ? await convertMermaidBlock(node.value, context)

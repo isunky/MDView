@@ -1,13 +1,15 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type MouseEvent, type Ref } from 'react'
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type Ref } from 'react'
+import { CircleAlert, Info, Lightbulb, OctagonAlert, TriangleAlert } from 'lucide-react'
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown'
 import rehypeHighlight from 'rehype-highlight'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
 import { remarkCjkStrong } from '../../domain/remarkCjkStrong'
+import { defaultGithubAlertTitles, getGithubAlertKind, githubAlerts, remarkGithubAlerts } from '../../domain/githubAlerts'
 import './highlightThemes.css'
 import { resolveLocalMarkdownResource, resolveSameDocumentHeading } from '../../domain/localMarkdownResources'
-import { markdownSanitizeSchema, rehypeSafeHeadingIds, rehypeSourcePositions, rehypeWindowsFileUrls } from '../../domain/markdownSanitize'
+import { markdownSanitizeSchema, rehypeFootnoteLinks, rehypeSafeHeadingIds, rehypeSourcePositions, rehypeWindowsFileUrls } from '../../domain/markdownSanitize'
 import { createSearchHighlightPlugin } from '../../domain/previewSearchHighlight'
 import { findPreviewSearchRanges, supportsSearchHighlights } from '../../domain/previewSearchRanges'
 import type { EffectiveReadingTheme } from '../../domain/readingPreferences'
@@ -17,6 +19,7 @@ import { CodeBlock } from './CodeBlock'
 import { LocalMarkdownImage } from './LocalMarkdownImage'
 import { MermaidDiagram } from './MermaidDiagram'
 import { MediaPreviewDialog } from './MediaPreviewDialog'
+import { FootnotePreview, type OpenFootnote } from './FootnotePreview'
 import { readPreviewMedia, type PreviewMedia } from './previewMedia'
 import {
   ColorValuePreview,
@@ -37,12 +40,14 @@ type MathPlugins = {
 }
 
 type MarkdownRendererComponents = NonNullable<ComponentProps<typeof ReactMarkdown>['components']>
+const alertIcons = { note: Info, tip: Lightbulb, important: CircleAlert, warning: TriangleAlert, caution: OctagonAlert }
 
 type MarkdownBodyProps = {
   components: MarkdownRendererComponents
   content: string
   rehypePlugins: PluggableList
   remarkPlugins: PluggableList
+  remarkRehypeOptions: ComponentProps<typeof ReactMarkdown>['remarkRehypeOptions']
 }
 
 let mathPluginsPromise: Promise<MathPlugins> | null = null
@@ -52,10 +57,12 @@ const MarkdownBody = memo(function MarkdownBody({
   content,
   rehypePlugins,
   remarkPlugins,
+  remarkRehypeOptions,
 }: MarkdownBodyProps) {
   return (
     <ReactMarkdown
       remarkPlugins={remarkPlugins}
+      remarkRehypeOptions={remarkRehypeOptions}
       rehypePlugins={rehypePlugins}
       urlTransform={transformMarkdownUrl}
       components={components}
@@ -116,6 +123,44 @@ export const MarkdownPreview = memo(function MarkdownPreview({
   const context = useMemo(() => ({ content, sourcePath }), [content, sourcePath])
   const contextRef = useRef(context)
   useLayoutEffect(() => { contextRef.current = context }, [context])
+  const footnoteInstanceId = useId().replace(/[^\w-]/g, '')
+  const footnoteDialogId = `mdview-footnote-preview-${footnoteInstanceId}`
+  const remarkRehypeOptions = useMemo(() => ({
+    clobberPrefix: `mdview-note-${footnoteInstanceId}-`,
+    footnoteLabel: labels.footnoteSection,
+    footnoteBackLabel: (index: number, occurrence: number) => labels.footnoteReturn(index + 1, occurrence),
+  }), [footnoteInstanceId, labels])
+  const [openFootnote, setOpenFootnote] = useState<(OpenFootnote & { context: typeof context }) | null>(null)
+  const activeFootnote = openFootnote?.context === context ? openFootnote : null
+  const closeFootnote = useCallback((restoreFocus: boolean) => {
+    setOpenFootnote(null)
+    if (restoreFocus) activeFootnote?.trigger.focus({ preventScroll: true })
+  }, [activeFootnote])
+  const findFragmentTarget = useCallback((href: string | undefined) => {
+    const fragment = resolveSameDocumentHeading(href)
+    const article = articleRef.current
+    const target = fragment && article?.ownerDocument.getElementById(fragment)
+    return target && article?.contains(target) ? target : null
+  }, [])
+  const navigatePreviewLink = useCallback((event: MouseEvent<HTMLElement>, href: string | undefined, focusTarget = false) => {
+    if (resolveSameDocumentHeading(href)) {
+      event.preventDefault()
+      const target = findFragmentTarget(href)
+      if (focusTarget) target?.focus({ preventScroll: true })
+      target?.scrollIntoView?.({ behavior: focusTarget ? 'instant' : 'smooth', block: 'start' })
+      return
+    }
+    const resource = resolveLocalMarkdownResource(href, sourcePath)
+    if (resource?.kind === 'markdown') {
+      event.preventDefault()
+      onOpenMarkdownLink?.(resource.path, resource.headingId)
+      return
+    }
+    if (isExternalWebUrl(href)) {
+      event.preventDefault()
+      void Promise.resolve(onOpenExternalLink(href)).catch((error) => console.error('Failed to open external link', error))
+    }
+  }, [findFragmentTarget, onOpenExternalLink, onOpenMarkdownLink, sourcePath])
   const [gallery, setGallery] = useState<{ elements: HTMLElement[]; index: number; media: PreviewMedia; context: typeof context } | null>(null)
   const openMediaPreview = useCallback((element: HTMLElement) => {
     const article = articleRef.current
@@ -152,12 +197,15 @@ export const MarkdownPreview = memo(function MarkdownPreview({
     return () => { active = false }
   }, [hasMath, mathPlugins])
 
-  const remarkPlugins = useMemo<PluggableList>(() => mathPlugins ? [remarkGfm, mathPlugins.remarkMath, remarkCjkStrong] : [remarkGfm, remarkCjkStrong], [mathPlugins])
+  const remarkPlugins = useMemo<PluggableList>(() => [
+    remarkGfm, ...(mathPlugins ? [mathPlugins.remarkMath] : []), remarkGithubAlerts, remarkCjkStrong,
+  ], [mathPlugins])
   const rehypePlugins = useMemo<PluggableList>(() => {
     const plugins: PluggableList = [
       rehypeRaw,
       rehypeWindowsFileUrls,
       [rehypeSanitize, markdownSanitizeSchema],
+      rehypeFootnoteLinks,
       rehypeSourcePositions,
       rehypeSafeHeadingIds,
     ]
@@ -167,6 +215,18 @@ export const MarkdownPreview = memo(function MarkdownPreview({
   }, [mathPlugins, searchHighlightPlugin])
 
   const components = useMemo<MarkdownRendererComponents>(() => ({
+    blockquote({ children, className, node, ...props }) {
+      void node
+      const kind = getGithubAlertKind(className)
+      if (!kind) return <blockquote className={className} {...props}>{children}</blockquote>
+      const Icon = alertIcons[kind]
+      const { light, dark } = githubAlerts[kind]
+      return <blockquote className={className} {...props}
+        style={{ '--github-alert-light': light, '--github-alert-dark': dark } as CSSProperties}>
+        <p className="github-alert-title"><Icon aria-hidden="true" /><strong>{labels.githubAlertTitles[kind]}</strong></p>
+        {children}
+      </blockquote>
+    },
     pre({ children, node, ...props }) {
       const mermaidChart = getMermaidChart(children)
       if (mermaidChart) {
@@ -189,33 +249,44 @@ export const MarkdownPreview = memo(function MarkdownPreview({
       return <code className={className} {...props}>{!className && isHexColorValue(codeText) ? <ColorValuePreview value={codeText} /> : children}</code>
     },
     a({ href, children, node, ...props }) {
-      void node
+      const isFootnote = node?.properties.dataFootnoteRef != null
       function handleClick(event: MouseEvent<HTMLAnchorElement>) {
-        const heading = resolveSameDocumentHeading(href)
-        if (heading) {
-          event.preventDefault()
-          window.document.getElementById(heading)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-          return
+        if (isFootnote) {
+          const target = findFragmentTarget(href)
+          if (target?.matches('.footnotes li')) {
+            event.preventDefault()
+            const trigger = event.currentTarget
+            const number = trigger.textContent?.trim() || ''
+            setOpenFootnote((current) => current?.trigger === trigger && current.context === contextRef.current
+              ? null : { trigger, target, number, context: contextRef.current })
+            return
+          }
         }
-        const resource = resolveLocalMarkdownResource(href, sourcePath)
-        if (resource?.kind === 'markdown') {
-          event.preventDefault()
-          onOpenMarkdownLink?.(resource.path, resource.headingId)
-          return
-        }
-        if (isExternalWebUrl(href)) {
-          event.preventDefault()
-          void Promise.resolve(onOpenExternalLink(href)).catch((error) => console.error('Failed to open external link', error))
-        }
+        navigatePreviewLink(event, href, node?.properties.dataFootnoteBackref != null)
       }
       const external = isExternalWebUrl(href)
-      return <a href={href} onClick={handleClick} target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined} {...props}>{children}</a>
+      return <a href={href} onClick={handleClick} target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}
+        {...props}
+        aria-label={isFootnote ? labels.footnoteTitle(getReactNodeText(children).trim()) : props['aria-label']}
+        aria-haspopup={isFootnote ? 'dialog' : undefined}
+        aria-expanded={isFootnote ? false : undefined}>{children}</a>
     },
     img({ src, alt, node, ...props }) {
       void node
       return <LocalMarkdownImage src={src} alt={alt} sourcePath={sourcePath} readLocalImageFile={readLocalImageFile} onPreview={openMediaPreview} {...props} />
     },
-  }), [labels, onOpenExternalLink, onOpenMarkdownLink, openMediaPreview, readLocalImageFile, sourcePath, theme])
+  }), [findFragmentTarget, labels, navigatePreviewLink, openMediaPreview, readLocalImageFile, sourcePath, theme])
+
+  useLayoutEffect(() => {
+    if (!activeFootnote) return
+    const { trigger } = activeFootnote
+    trigger.setAttribute('aria-expanded', 'true')
+    trigger.setAttribute('aria-controls', footnoteDialogId)
+    return () => {
+      trigger.setAttribute('aria-expanded', 'false')
+      trigger.removeAttribute('aria-controls')
+    }
+  }, [activeFootnote, footnoteDialogId])
 
   useEffect(() => {
     const article = articleRef.current
@@ -273,8 +344,20 @@ export const MarkdownPreview = memo(function MarkdownPreview({
         content={content}
         rehypePlugins={rehypePlugins}
         remarkPlugins={remarkPlugins}
+        remarkRehypeOptions={remarkRehypeOptions}
       />
     </article>
+      {activeFootnote ? <FootnotePreview note={activeFootnote} id={footnoteDialogId}
+        title={labels.footnoteTitle(activeFootnote.number)} jumpLabel={labels.footnoteJump} closeLabel={labels.footnoteClose}
+        onClose={closeFootnote} onLink={(event, href) => {
+          closeFootnote(true)
+          navigatePreviewLink(event, href)
+        }} onJump={() => {
+          closeFootnote(false)
+          activeFootnote.target.tabIndex = -1
+          activeFootnote.target.focus({ preventScroll: true })
+          activeFootnote.target.scrollIntoView?.({ block: 'start' })
+        }} /> : null}
       {gallery?.context === context ? <MediaPreviewDialog {...gallery.media} labels={labels} onClose={() => setGallery(null)}
         navigation={{ index: gallery.index, total: gallery.elements.length, onNavigate: navigateMedia }} /> : null}
     </>
@@ -293,6 +376,12 @@ function transformMarkdownUrl(url: string, key: string): string {
 }
 
 const defaultPreviewLabels: MarkdownPreviewLabels = {
+  githubAlertTitles: defaultGithubAlertTitles,
+  footnoteSection: 'Footnotes',
+  footnoteTitle: (number) => `Footnote ${number}`,
+  footnoteJump: 'Jump to footnote',
+  footnoteClose: 'Close footnote preview',
+  footnoteReturn: (number, occurrence) => `Back to reference ${number}${occurrence > 1 ? `-${occurrence}` : ''}`,
   copyCode: 'Copy',
   copiedCode: 'Copied',
   plainCodeBlock: 'Code block',

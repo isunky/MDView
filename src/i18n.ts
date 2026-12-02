@@ -1,4 +1,5 @@
 import { markdownSyntaxReference } from './domain/markdownSyntaxReference'
+import { defaultGithubAlertTitles } from './domain/githubAlerts'
 
 export const supportedLanguages = [
   { id: 'en', name: 'English', locale: 'en' },
@@ -203,6 +204,8 @@ const baseTranslations = {
     readingMenu: 'Reading',
     copyFormattedSelection: 'Copy formatted selection',
     copyFormattedDocument: 'Copy full document with formatting',
+    exportSelectionImage: 'Export selection as image',
+    exportChapterImage: 'Export chapter as image',
     copyFormattedSuccess: 'Formatted content copied',
     copyFormattedEmpty: 'There is no content to copy.',
     copyFormattedFailed: 'Could not copy formatted content.',
@@ -318,6 +321,12 @@ const baseTranslations = {
     reloadDiskVersion: 'Reload disk version',
     retryFile: 'Retry',
     previewLabels: {
+      githubAlertTitles: defaultGithubAlertTitles,
+      footnoteSection: 'Footnotes',
+      footnoteTitle: (number: string) => `Footnote ${number}`,
+      footnoteJump: 'Jump to footnote',
+      footnoteClose: 'Close footnote preview',
+      footnoteReturn: (number: number, occurrence: number) => `Back to reference ${number}${occurrence > 1 ? `-${occurrence}` : ''}`,
       copyCode: 'Copy',
       copiedCode: 'Copied',
       plainCodeBlock: 'Code block',
@@ -534,6 +543,8 @@ const baseTranslations = {
     readingMenu: '阅读',
     copyFormattedSelection: '复制选区排版',
     copyFormattedDocument: '复制全文排版',
+    exportSelectionImage: '将选区导出为图片',
+    exportChapterImage: '将当前章节导出为图片',
     copyFormattedSuccess: '已复制排版内容',
     copyFormattedEmpty: '没有可复制的内容。',
     copyFormattedFailed: '无法复制排版内容。',
@@ -649,6 +660,12 @@ const baseTranslations = {
     reloadDiskVersion: '重新加载磁盘版本',
     retryFile: '重试',
     previewLabels: {
+      githubAlertTitles: { note: '说明', tip: '提示', important: '重要', warning: '警告', caution: '注意' },
+      footnoteSection: '脚注',
+      footnoteTitle: (number: string) => `脚注 ${number}`,
+      footnoteJump: '跳到原注',
+      footnoteClose: '关闭脚注预览',
+      footnoteReturn: (number: number, occurrence: number) => `返回正文引用 ${number}${occurrence > 1 ? `-${occurrence}` : ''}`,
       copyCode: '复制',
       copiedCode: '已复制',
       plainCodeBlock: '代码块',

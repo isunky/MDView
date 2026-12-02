@@ -85,6 +85,12 @@ const syntaxReferenceSections: MarkdownSyntaxSection[] = [
         "description": "在段落開頭新增 > 建立引用區塊。"
       },
       {
+        "id": "github-alert",
+        "name": "GitHub 提示區塊",
+        "syntax": "> [!NOTE]\n> 繼續前，請檢查設定。",
+        "description": "在引用首行單獨寫 [!TYPE]，TYPE 可為 NOTE、TIP、IMPORTANT、WARNING 或 CAUTION。"
+      },
+      {
         "id": "divider",
         "name": "分隔線",
         "syntax": "---",
@@ -389,6 +395,8 @@ export const traditionalChinese: Translation = {
     readingMenu: '閱讀',
     copyFormattedSelection: '複製選取內容與格式',
     copyFormattedDocument: '複製全文與格式',
+    exportSelectionImage: '將選取內容匯出為圖片',
+    exportChapterImage: '將目前章節匯出為圖片',
     copyFormattedSuccess: '已複製排版內容',
     copyFormattedEmpty: '沒有可複製的內容。',
     copyFormattedFailed: '無法複製排版內容。',
@@ -504,6 +512,12 @@ export const traditionalChinese: Translation = {
     reloadDiskVersion: '重新載入磁碟版本',
     retryFile: '重試',
     previewLabels: {
+      githubAlertTitles: { note: '說明', tip: '提示', important: '重要', warning: '警告', caution: '注意' },
+      footnoteSection: '註腳',
+      footnoteTitle: (number: string) => `註腳 ${number}`,
+      footnoteJump: '跳到原註',
+      footnoteClose: '關閉註腳預覽',
+      footnoteReturn: (number: number, occurrence: number) => `返回正文引用 ${number}${occurrence > 1 ? `-${occurrence}` : ''}`,
       copyCode: '複製',
       copiedCode: '已複製',
       plainCodeBlock: '程式碼區塊',

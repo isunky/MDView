@@ -3,6 +3,7 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { createExportDocxDefaultPath } from '../domain/exportDocxPath'
 import { createExportHtmlDefaultPath } from '../domain/exportHtmlPath'
 import { printHtmlInBrowser } from './printHtml'
+import type { SectionImageFile } from './sectionImageSave'
 
 export type OpenedMarkdownFile = {
   path: string
@@ -83,6 +84,7 @@ export type FileAccess = {
   ) => Promise<UnlistenFn>
   exportHtmlFile: (html: string, currentPath: string | null, title: string) => Promise<string | null>
   exportDocxFile: (bytes: Uint8Array, currentPath: string | null, title: string) => Promise<string | null>
+  exportSectionImageFile?: (file: SectionImageFile) => Promise<string | null>
   printExportHtml: (html: string, title: string) => Promise<void>
   readLocalImageFile: (path: string) => Promise<LocalImageFile>
   readRemoteImageFile?: (url: string) => Promise<LocalImageFile>

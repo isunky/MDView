@@ -8,6 +8,38 @@ vi.mock('./mermaidRenderer', () => ({
 }))
 
 describe('createLightExportContent', () => {
+  it('keeps footnote anchors usable in static exports without dialog attributes', async () => {
+    const { createLightExportContent } = await import('./exportPreview')
+    const preview = document.createElement('article')
+    preview.innerHTML = '<a id="ref" href="#note" data-footnote-ref aria-haspopup="dialog" aria-expanded="true" aria-controls="popup">1</a>' +
+      '<section class="footnotes"><ol><li id="note">Details <a href="#ref" data-footnote-backref>Return</a></li></ol></section>'
+    const { html } = await createLightExportContent(preview, {
+      sourcePath: null,
+      readLocalImageFile: vi.fn(),
+    })
+    const exported = new DOMParser().parseFromString(html, 'text/html')
+    expect(exported.querySelector('[data-footnote-ref]')?.getAttribute('href')).toBe('#note')
+    expect(exported.getElementById('note')?.textContent).toContain('Details')
+    expect(exported.querySelector('[data-footnote-backref]')?.getAttribute('href')).toBe('#ref')
+    expect(html).not.toMatch(/aria-haspopup|aria-expanded|aria-controls/)
+  })
+
+  it('keeps image export usable when a diagram and an image cannot be rendered', async () => {
+    renderMermaidDiagram.mockRejectedValueOnce(new Error('Invalid diagram'))
+    const { createLightExportContent } = await import('./exportPreview')
+    const preview = document.createElement('article')
+    preview.innerHTML = '<div data-mdview-mermaid-chart="invalid diagram"></div><img alt="Supporting photo" src="missing.png">'
+
+    await expect(createLightExportContent(preview, {
+      sourcePath: '/tmp/report.md',
+      readLocalImageFile: async () => { throw new Error('Missing image') },
+      useResourceFallbacks: true,
+    })).resolves.toEqual({
+      html: '<pre>invalid diagram</pre>Supporting photo',
+      unresolvedResources: ['mermaid:0', 'missing.png'],
+    })
+  })
+
   it('re-renders Mermaid diagrams in light mode and removes search wrappers', async () => {
     renderMermaidDiagram.mockResolvedValue({ svg: '<svg data-theme="light" />' })
     const { createLightExportContent } = await import('./exportPreview')

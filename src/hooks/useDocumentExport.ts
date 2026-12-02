@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type RefObject } from 'react'
-import { getLanguageLocale, type Translation, type AppLanguage } from '../i18n'
+import type { Translation, AppLanguage } from '../i18n'
 import type { FileAccess } from '../platform/fileAccess'
+import { getPreviewSelection } from '../domain/previewSelection'
 
 type ExportDocument = { content: string; path: string | null; title: string }
 
@@ -34,84 +35,59 @@ export function useDocumentExport({
     return true
   }, [])
   const finish = useCallback(() => { busyRef.current = false; setIsExporting(false) }, [])
-  const buildCurrentExportHtml = useCallback(async () => {
-    preparePreview?.()
-    const previewElement = previewRef.current
-    if (!previewElement) throw new Error(t.exportPreviewUnavailable)
-
-    const [{ buildExportHtml }, { createLightExportContent }] = await Promise.all([
-      import('../domain/exportHtml'),
-      import('../domain/exportPreview'),
-    ])
-    const content = await createLightExportContent(previewElement, {
-      sourcePath: document.path,
-      readLocalImageFile: fileAccess.readLocalImageFile,
-      readRemoteImageFile: fileAccess.readRemoteImageFile,
-    })
-    const mathStyles = content.html.includes('class="katex')
-      ? (await import('../domain/mathExportAssets')).getEmbeddedKatexStyles()
-      : ''
-    return {
-      unresolvedResources: content.unresolvedResources,
-      html: buildExportHtml({
-        title: document.title,
-        lang: getLanguageLocale(language),
-        contentHtml: content.html,
-        mathStyles,
-      }),
-    }
-  }, [document.path, document.title, fileAccess, language, preparePreview, previewRef, t.exportPreviewUnavailable])
-
-  const exportHtml = useCallback(async () => {
+  const runExport = useCallback(async (format: 'html' | 'pdf' | 'docx' | 'image') => {
     if (!begin()) return
+    const selection = format === 'image' ? getPreviewSelection(previewRef.current)?.cloneRange() ?? null : null
     closeMenu()
-    setStatusMessage(t.exportHtmlPreparing)
+    setStatusMessage({
+      html: t.exportHtmlPreparing, pdf: t.exportPdfPreparing, docx: t.exportDocxPreparing, image: t.exportBusy,
+    }[format])
     try {
-      const { html, unresolvedResources } = await buildCurrentExportHtml()
-      const savedPath = await fileAccess.exportHtmlFile(html, document.path, document.title)
-      setLastExportPath(savedPath)
-      setStatusMessage(savedPath
-        ? unresolvedResources.length > 0 ? t.exportHtmlSavedWithWarnings(unresolvedResources.length) : t.exportHtmlSaved
-        : t.exportCanceled)
-    } catch (error) { setStatusMessage(getErrorMessage(error, t.fileOperationFailed)) } finally { finish() }
-  }, [begin, finish, buildCurrentExportHtml, closeMenu, document.path, document.title, fileAccess, setStatusMessage, t])
+      if (format === 'docx') {
+        const { buildExportDocx } = await import('../domain/exportDocx')
+        const result = await buildExportDocx({
+          title: document.title,
+          content: document.content,
+          githubAlertTitles: t.previewLabels.githubAlertTitles,
+          sourcePath: document.path,
+          readLocalImageFile: fileAccess.readLocalImageFile,
+        })
+        const savedPath = await fileAccess.exportDocxFile(result.bytes, document.path, document.title)
+        setLastExportPath(savedPath)
+        const formulaWarning = result.formulaImageFallbacks + result.formulaTextFallbacks > 0
+          ? t.exportDocxSavedWithFormulaFallbacks(result.formulaImageFallbacks, result.formulaTextFallbacks)
+          : ''
+        const diagramWarning = result.mermaidFallbacks > 0 ? t.exportDocxMermaidFallbacks(result.mermaidFallbacks) : ''
+        setStatusMessage(savedPath
+          ? [formulaWarning || t.exportDocxSaved, diagramWarning].filter(Boolean).join(' ')
+          : t.exportCanceled)
+        return
+      }
 
-  const exportPdf = useCallback(async () => {
-    if (!begin()) return
-    closeMenu()
-    setStatusMessage(t.exportPdfPreparing)
-    try {
-      const { html, unresolvedResources } = await buildCurrentExportHtml()
-      await fileAccess.printExportHtml(html, document.title)
-      setStatusMessage(unresolvedResources.length > 0 ? t.printDialogOpenedWithWarnings(unresolvedResources.length) : t.printDialogOpened)
+      if (!selection) preparePreview?.()
+      const preview = previewRef.current
+      if (!preview) throw new Error(t.exportPreviewUnavailable)
+      if (format === 'image') {
+        const { exportPreviewImage } = await import('../domain/exportSectionImages')
+        const result = await exportPreviewImage(preview, selection, document, fileAccess, language)
+        setStatusMessage(result ?? t.exportCanceled)
+        return
+      }
+      const { exportPreviewDocument } = await import('../domain/previewDocumentExport')
+      const result = await exportPreviewDocument(format, preview, document, fileAccess, language, t)
+      setLastExportPath(result.path)
+      setStatusMessage(result.message)
     } catch (error) { setStatusMessage(getErrorMessage(error, t.fileOperationFailed)) } finally { finish() }
-  }, [begin, finish, buildCurrentExportHtml, closeMenu, document.title, fileAccess, setStatusMessage, t])
+  }, [begin, finish, closeMenu, document, fileAccess, language, preparePreview, previewRef, setStatusMessage, t])
 
-  const exportDocx = useCallback(async () => {
-    if (!begin()) return
-    closeMenu()
-    setStatusMessage(t.exportDocxPreparing)
-    try {
-      const { buildExportDocx } = await import('../domain/exportDocx')
-      const result = await buildExportDocx({
-        title: document.title,
-        content: document.content,
-        sourcePath: document.path,
-        readLocalImageFile: fileAccess.readLocalImageFile,
-      })
-      const savedPath = await fileAccess.exportDocxFile(result.bytes, document.path, document.title)
-      setLastExportPath(savedPath)
-      const formulaWarning = result.formulaImageFallbacks + result.formulaTextFallbacks > 0
-        ? t.exportDocxSavedWithFormulaFallbacks(result.formulaImageFallbacks, result.formulaTextFallbacks)
-        : ''
-      const diagramWarning = result.mermaidFallbacks > 0 ? t.exportDocxMermaidFallbacks(result.mermaidFallbacks) : ''
-      setStatusMessage(savedPath
-        ? [formulaWarning || t.exportDocxSaved, diagramWarning].filter(Boolean).join(' ')
-        : t.exportCanceled)
-    } catch (error) { setStatusMessage(getErrorMessage(error, t.fileOperationFailed)) } finally { finish() }
-  }, [begin, finish, closeMenu, document, fileAccess, setStatusMessage, t])
-
-  return { exportDocx, exportHtml, exportPdf, isExporting, lastExportPath }
+  return {
+    exportDocx: () => runExport('docx'),
+    exportHtml: () => runExport('html'),
+    exportPdf: () => runExport('pdf'),
+    exportSectionImage: () => runExport('image'),
+    isExporting,
+    lastExportPath,
+  }
 }
 
 function getErrorMessage(error: unknown, fallback: string): string {
