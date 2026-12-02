@@ -1,18 +1,20 @@
-import { ClipboardCopy, Download } from 'lucide-react'
+import { ClipboardCopy, ClipboardList, Download } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { detectShortcutPlatform, formatShortcut } from '../../platform/keyboardShortcuts'
+import { previewShortcuts, runPreviewShortcut, type PreviewAction } from './previewActions'
 
-type PreviewAction = { label: string; run: () => void; disabled?: boolean }
+const actionIcons = { formatted: ClipboardCopy, plain: ClipboardList, image: Download }
 
-export function PreviewContextMenu({ x, y, label, copy, image, onClose }: {
+export function PreviewContextMenu({ x, y, label, actions, onClose }: {
   x: number
   y: number
   label: string
-  copy?: PreviewAction
-  image?: PreviewAction
+  actions: PreviewAction[]
   onClose: (restoreFocus?: boolean) => void
 }) {
   const menuRef = useRef<HTMLDivElement>(null)
+  const platform = detectShortcutPlatform()
 
   useLayoutEffect(() => {
     const menu = menuRef.current
@@ -41,6 +43,7 @@ export function PreviewContextMenu({ x, y, label, copy, image, onClose }: {
         if (!event.currentTarget.contains(event.relatedTarget)) onClose()
       }}
       onKeyDown={(event) => {
+        if (runPreviewShortcut(event, actions)) return
         if (event.key === 'Escape') {
           event.preventDefault()
           event.stopPropagation()
@@ -55,8 +58,15 @@ export function PreviewContextMenu({ x, y, label, copy, image, onClose }: {
           actions[next]?.focus({ preventScroll: true })
         }
       }}>
-      {copy ? <button type="button" role="menuitem" tabIndex={-1} onClick={copy.run}><ClipboardCopy aria-hidden="true" />{copy.label}</button> : null}
-      {image ? <button type="button" role="menuitem" tabIndex={-1} onClick={image.run} disabled={image.disabled}><Download aria-hidden="true" />{image.label}</button> : null}
+      {actions.map(({ id, label, run, disabled }) => {
+        const Icon = actionIcons[id]
+        const shortcut = previewShortcuts[id]
+        return <button key={id} type="button" role="menuitem" tabIndex={-1} onClick={run} disabled={disabled}
+          aria-keyshortcuts={`${platform === 'macos' ? 'Meta' : 'Control'}+${shortcut.altKey ? 'Alt+' : ''}${shortcut.key.toUpperCase()}`}>
+          <Icon aria-hidden="true" /><span>{label}</span>
+          <kbd aria-hidden="true">{formatShortcut(shortcut, platform)}</kbd>
+        </button>
+      })}
     </div>,
     document.body,
   )

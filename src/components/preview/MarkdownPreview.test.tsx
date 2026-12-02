@@ -154,29 +154,40 @@ describe('MarkdownPreview', () => {
 
   it('navigates the preview context menu by keyboard and restores focus on Escape', () => {
     const onExportSectionImage = vi.fn()
-    const onCopyFormatted = vi.fn()
+    const onCopyContent = vi.fn()
     render(<MarkdownPreview content={'# Chapter\n\nSome **text**.'}
-      onCopyFormatted={onCopyFormatted} onExportSectionImage={onExportSectionImage} />)
+      onCopyContent={onCopyContent} onExportSectionImage={onExportSectionImage} />)
     const preview = screen.getByRole('article', { name: 'Markdown preview' })
     preview.focus()
     fireEvent.keyDown(preview, { key: 'F10', shiftKey: true })
-    const copy = screen.getByRole('menuitem', { name: 'Copy full document with formatting' })
-    const image = screen.getByRole('menuitem', { name: 'Export this section as a long image' })
+    const copy = screen.getByRole('menuitem', { name: 'Copy (formatted)' })
+    const plain = screen.getByRole('menuitem', { name: 'Copy (plain text)' })
+    const image = screen.getByRole('menuitem', { name: 'Export long image' })
     expect(copy).toHaveFocus()
     fireEvent.keyDown(copy, { key: 'ArrowDown' })
+    expect(plain).toHaveFocus()
+    fireEvent.keyDown(plain, { key: 'End' })
     expect(image).toHaveFocus()
-    fireEvent.keyDown(image, { key: 'ArrowUp' })
+    fireEvent.keyDown(image, { key: 'Home' })
     expect(copy).toHaveFocus()
     fireEvent.keyDown(copy, { key: 'Escape' })
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     expect(preview).toHaveFocus()
     expect(onExportSectionImage).not.toHaveBeenCalled()
-    expect(onCopyFormatted).not.toHaveBeenCalled()
+    expect(onCopyContent).not.toHaveBeenCalled()
 
     const body = screen.getByText('text')
     fireEvent.contextMenu(body)
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Export this section as a long image' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Export long image' }))
     expect(onExportSectionImage).toHaveBeenCalledWith(expect.objectContaining({ block: body.closest('p'), selection: null }))
+  })
+
+  it('leaves normal copy alone in the preview without a selection', () => {
+    const onCopyContent = vi.fn()
+    render(<MarkdownPreview content="Markdown text" onCopyContent={onCopyContent} />)
+    const preview = screen.getByRole('article', { name: 'Markdown preview' })
+    expect(fireEvent.keyDown(preview, { key: 'c', ctrlKey: true })).toBe(true)
+    expect(onCopyContent).not.toHaveBeenCalled()
   })
 
   it('opens the matching footnote without jumping and restores focus on Escape', () => {

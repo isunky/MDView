@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { writeFormattedClipboard } from './formattedClipboard'
+import { writeFormattedClipboard, writePlainClipboard } from './formattedClipboard'
 
 const payload = { html: '<strong>Text</strong>', text: 'Text' }
 
@@ -28,7 +28,7 @@ describe('formatted clipboard writer', () => {
 
   it('uses the copy event to supply both formats when rich clipboard APIs are unavailable', async () => {
     const setData = vi.fn()
-    const event = Object.assign(new Event('copy', { cancelable: true }), { clipboardData: { setData } })
+    const event = Object.assign(new Event('copy', { cancelable: true }), { clipboardData: { clearData: vi.fn(), setData } })
     const execCommand = vi.fn(() => { document.dispatchEvent(event); return true })
     vi.stubGlobal('ClipboardItem', undefined)
     Object.defineProperty(document, 'execCommand', { configurable: true, value: execCommand })
@@ -39,6 +39,24 @@ describe('formatted clipboard writer', () => {
     expect(setData.mock.calls).toEqual([['text/html', payload.html], ['text/plain', payload.text]])
     document.dispatchEvent(event)
     expect(setData).toHaveBeenCalledTimes(2)
+  })
+
+  it('uses the plain-text clipboard without writing HTML', async () => {
+    const writeText = vi.fn(async () => undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    await writePlainClipboard(payload.text)
+    expect(writeText).toHaveBeenCalledWith('Text')
+  })
+
+  it('clears other MIME types in the plain-text fallback', async () => {
+    const clearData = vi.fn()
+    const setData = vi.fn()
+    const event = Object.assign(new Event('copy', { cancelable: true }), { clipboardData: { clearData, setData } })
+    vi.stubGlobal('navigator', {})
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: () => { document.dispatchEvent(event); return true } })
+    await writePlainClipboard(payload.text)
+    expect(clearData).toHaveBeenCalledOnce()
+    expect(setData.mock.calls).toEqual([['text/plain', 'Text']])
   })
 
   it('reports failure when neither path can write the clipboard', async () => {
