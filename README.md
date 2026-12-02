@@ -37,27 +37,61 @@
   </tr>
 </table>
 
-## 中文
+<a id="中文"></a>
 
-AI 给了一份方案，里面有长表格、流程图和几段代码。用 MDView 打开 `.md` 文件，不必注册，也不用先转成 Word。它把 Markdown 排成一份好读的文档，需要改时，再切到源码或分屏。
+## 给 Markdown 一个好读的地方
 
-- **长文读到哪，下次就从哪接着读。** 目录随正文滚动高亮，脚注可以就地展开。字号、行距和正文宽度都能调整，桌面版也可以选用系统字体。
-- **技术资料不用拆开看。** Mermaid 图表、LaTeX 公式和带语法高亮的代码块直接显示，识别到的十六进制颜色值旁也会显示色块。查资料时，桌面版可以把窗口置顶，边看边做。
-- **一边核对，一边改。** 分屏把源码和预览放在一起，可同步滚动。整理表格时，按 `Tab` 可以跳到下一格，在最后一格继续按就能添一行。桌面版会提醒外部文件变更，未保存的内容也有本地草稿可恢复。
-- **分享一小段，不必发整份文件。** 选中结论或表格，右键就能带格式复制、复制纯文本，或导出成一张 PNG 长图。
+AI 写好了第一稿，接下来得自己通读、核对，再交给同事。用 **MDView** 打开 `.md` 文件，表格、图表和公式都在正文里，不用登录，也不用先转成 Word。想改几句就打开分屏；只想发一段结论，也不必把整份文档发出去。
 
-同事要接着改整份方案，就导出排版整洁的 Word：正文可编辑，已渲染的 Mermaid 图表随文保留。定稿可以另存为独立 HTML，或打印成 PDF。收到 Word 文件时，桌面版也能把 `.docx` 转成 Markdown 草稿，不改动原文件。首次准备转换组件需要联网，之后可在本机转换。
+### 核心特性
 
-## English
+#### 长文阅读
 
-An AI-generated draft comes back with a long table, a flowchart, and a few code snippets. Open the `.md` file in MDView and read it as a document, with no account or conversion needed. Switch to source or split view when something needs changing.
+- **目录和阅读记忆**：目录随正文滚动，当前章节一眼就能找到。脚注点开就在原处看；关掉文档，下次打开还能接着读。
+- **图表、公式和颜色**：Mermaid 图表、LaTeX 公式和语法高亮代码都能直接预览。看配色说明时，十六进制色值旁就有对应色块。
+- **排版随自己调**：浅色、深色或跟随系统，字号、行距、正文宽度和缩放都可以调整。桌面版还能选用系统字体。
 
-- **Pick up where you left off.** The outline follows the active section, and footnotes open in place. Adjust text size, line spacing, and reading width, or choose a system font in the desktop app.
-- **Keep technical details in context.** Mermaid diagrams, LaTeX formulas, and highlighted code render alongside the text. Recognized hex colors get a swatch, and the desktop window can stay on top while you consult a reference.
-- **Edit as you review.** Keep source and preview side by side with synchronized scrolling. Press `Tab` to move between table cells or add a row at the end. The desktop app warns about external file changes and can recover an unsaved local draft.
-- **Share just the part that matters.** Right-click a selected passage or table to copy it with formatting, copy plain text, or export it as one long PNG.
+#### 轻量编辑
 
-When a colleague needs to edit the whole draft, export a neatly formatted Word document with editable text and rendered Mermaid diagrams. For a finished copy, save standalone HTML or print to PDF. The desktop app can also turn an incoming `.docx` into a Markdown draft without modifying the original. The initial converter setup needs internet access; conversion runs locally after that.
+- **边改边看**：阅读、源码和分屏三种视图随时切换。分屏可同步滚动，左右宽度也能拖动调整。
+- **少做重复操作**：列表可以自动续行；整理普通表格时，按 `Tab` 跳到下一格，在末格再按一次就添一行。桌面版还可以把参考文档置顶，不用来回切换窗口。
+
+#### 分享和格式转换
+
+- **只发需要的部分**：选中一段结论或一张表，右键可以带格式复制、复制纯文本，或导出为一张 PNG 长图。
+- **整份文档也能接着用**：导出 Word 时，正文仍可编辑，已渲染的 Mermaid 图表会保留为图片；也可以导出独立 HTML，或打印成 PDF。收到 `.docx` 时，桌面版可将它导入为 Markdown 草稿，不改动原件；首次准备转换组件需要联网。
+
+#### 本地文件和草稿
+
+- **文档在本机读写**：不用把文件上传到云端就能阅读和编辑。桌面版会提醒文件在其他程序里发生的变化，也会在本机备份未保存的草稿，方便下次恢复。
+
+<a id="english"></a>
+
+## A Comfortable Place to Read Markdown
+
+An AI tool has written the first draft. Now you need to read it, check the details, and pass it on. Open the `.md` file in **MDView** to see tables, diagrams, and formulas alongside the text, without an account or a trip through Word. Switch to split view to make a few edits, or share just the passage someone needs.
+
+### Key Features
+
+#### Reading
+
+- **Keep your place.** The outline follows the current section, footnotes open in place, and reopening a document brings you back to where you left off.
+- **See technical details in context.** Preview Mermaid diagrams, LaTeX formulas, and highlighted code. Recognized hex colors appear with a swatch.
+- **Make the page comfortable to read.** Choose a light, dark, or system theme, then adjust size, spacing, width, and zoom. The desktop app also supports system fonts.
+
+#### Editing
+
+- **See changes as you make them.** Switch between reader, source, and split views. The split panes can scroll together, and the divider is adjustable.
+- **Spend less time on routine edits.** Continue lists automatically, use `Tab` to move through regular table cells, or add a row from the last cell. On desktop, pin the window above other apps while consulting a reference.
+
+#### Sharing and Conversion
+
+- **Share just the relevant part.** Right-click a selection to copy it with formatting, copy plain text, or export one long PNG.
+- **Pass on the whole document.** Export to Word with editable text and rendered Mermaid diagrams as images, save standalone HTML, or print to PDF. The desktop app can import a `.docx` as a Markdown draft without changing the original. Initial converter setup requires internet access.
+
+#### Local Files and Drafts
+
+- **Work on your own device.** No cloud upload is needed to read or edit a document. The desktop app warns about external changes and keeps a local copy of unsaved edits for draft recovery.
 
 <a id="install"></a>
 
