@@ -7,10 +7,7 @@ let renderQueue: Promise<void> = Promise.resolve()
 
 function loadMermaid() {
   if (!mermaidModulePromise) {
-    // Mermaid 12 requires ES2024; older WebKit versions still use Mermaid 11.
-    const supportsES2024 = 'groupBy' in Object && 'withResolvers' in Promise && 'transfer' in ArrayBuffer.prototype
-    const module = supportsES2024 ? import('mermaid') : import('mermaid-legacy')
-    mermaidModulePromise = module.then(({ default: mermaid }) => mermaid as unknown as MermaidModule['default'])
+    mermaidModulePromise = import('mermaid').then(({ default: mermaid }) => mermaid)
   }
 
   return mermaidModulePromise

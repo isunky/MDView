@@ -6,29 +6,12 @@ const mermaid = vi.hoisted(() => ({
 }))
 
 vi.mock('mermaid', () => ({ default: mermaid }))
-const legacyMermaid = vi.hoisted(() => ({ initialize: vi.fn(), render: vi.fn() }))
-vi.mock('mermaid-legacy', () => ({ default: legacyMermaid }))
 
 describe('mermaidRenderer', () => {
   beforeEach(() => {
     vi.resetModules()
     mermaid.initialize.mockReset()
     mermaid.render.mockReset()
-    legacyMermaid.initialize.mockReset()
-    legacyMermaid.render.mockReset()
-  })
-
-  it('uses the legacy renderer when ES2024 is unavailable', async () => {
-    vi.stubGlobal('ArrayBuffer', class ArrayBuffer {})
-    try {
-      legacyMermaid.render.mockResolvedValue({ svg: '<svg />' })
-      const { renderMermaidDiagram } = await import('./mermaidRenderer')
-      await renderMermaidDiagram('legacy-diagram', 'graph TD')
-      expect(legacyMermaid.render).toHaveBeenCalledWith('legacy-diagram', 'graph TD')
-      expect(mermaid.render).not.toHaveBeenCalled()
-    } finally {
-      vi.unstubAllGlobals()
-    }
   })
 
   it('loads and initializes Mermaid once while rendering multiple diagrams', async () => {

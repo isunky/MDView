@@ -141,6 +141,8 @@ When you're ready to share, export a neatly formatted Word document or standalon
 
 **macOS：**因发布包尚未完成 Apple 签名与公证，建议在自己的 Mac 上[通过 AI 辅助编译](#ai-build)。本地构建仍可能出现系统安全提示。
 
+Mermaid 图表预览与 HTML/PDF 导出需要支持 ES2024 的浏览器内核（Safari 17.4 或更新版本）；旧版 macOS 可能无法使用这些图表功能。
+
 <details>
 <summary>English installation notes</summary>
 
@@ -149,6 +151,8 @@ Windows requires WebView2 Runtime to be installed separately; MDView does not bu
 Use the App menu to check for updates: the MSI edition can install an available update, while the portable edition opens the Release page to download the new ZIP. The MSI also offers Markdown file association during installation.
 
 The macOS Universal DMG supports Intel and Apple Silicon on macOS 10.15+. It uses ad-hoc signing without Developer ID signing or Apple notarization and may be blocked by macOS. We recommend building from source on your own Mac.
+
+Mermaid preview and HTML/PDF export of diagrams require an ES2024-capable browser engine (Safari 17.4 or later). These diagram features may not work on older macOS versions.
 
 </details>
 
