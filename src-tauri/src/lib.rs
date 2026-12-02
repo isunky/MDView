@@ -431,6 +431,30 @@ async fn export_preview_image_dialog(
 }
 
 #[tauri::command]
+async fn export_section_image_archive_dialog(
+    app: AppHandle,
+    bytes: Vec<u8>,
+    default_path: String,
+) -> Result<Option<String>, String> {
+    if !bytes.starts_with(b"PK\x03\x04") || bytes.len() > MAX_EXPORT_IMAGE_BYTES {
+        return Err("The image archive is invalid or exceeds the save limit.".to_string());
+    }
+    let dialog = configure_default_path(
+        app.dialog().file().add_filter("ZIP archive", &["zip"]),
+        Path::new(&default_path),
+    );
+    let Some(path) = dialog.blocking_save_file() else { return Ok(None); };
+    let path = path.into_path()
+        .map_err(|_| "The selected item is not a local file path.".to_string())?;
+    let path = ensure_extension(path, "zip", |path| {
+        path.extension().and_then(|value| value.to_str())
+            .is_some_and(|value| value.eq_ignore_ascii_case("zip"))
+    });
+    atomic_write_file(&path, &bytes).map_err(|error| format!("Failed to save image archive: {error}"))?;
+    Ok(Some(path.to_string_lossy().to_string()))
+}
+
+#[tauri::command]
 fn get_docx_import_status(
     app: AppHandle,
     registry: State<'_, DocxImportRegistry>,
@@ -638,6 +662,7 @@ pub fn run() {
             open_export_result,
             export_docx_file_dialog,
             export_preview_image_dialog,
+            export_section_image_archive_dialog,
             get_docx_import_status,
             select_docx_import_python,
             install_docx_import_dependencies,

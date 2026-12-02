@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { buildFormattedClipboardContent, getPreviewSelection } from './formattedClipboardContent'
+import { buildFormattedClipboardContent } from './formattedClipboardContent'
+import { getPreviewSelection } from './previewSelection'
 
 function createPreview(html: string) {
   const preview = document.createElement('article')

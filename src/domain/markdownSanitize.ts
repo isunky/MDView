@@ -1,6 +1,7 @@
 import type { Element, Nodes, Root } from 'hast'
 import type { Schema } from 'hast-util-sanitize'
 import { createHeadingIdCounts, createUniqueHeadingId } from './markdownOutline'
+import { githubAlertClass } from './githubAlerts'
 
 const safeTagNames = [
   'a',
@@ -51,14 +52,18 @@ const safeTagNames = [
   'var',
 ]
 
+const footnoteIdPattern = /^mdview-note-[\w-]+-fn(?:ref)?-.+$/
+const footnoteIdPrefix = 'user-content-'
+
 export const markdownSanitizeSchema: Schema = {
   allowComments: false,
   allowDoctypes: false,
   tagNames: safeTagNames,
+  clobberPrefix: footnoteIdPrefix,
   attributes: {
     '*': ['align', 'dir', 'lang', 'title'],
-    a: ['href', 'title', 'ariaLabel'],
-    blockquote: ['cite'],
+    a: ['href', 'title', 'ariaLabel', ['id', footnoteIdPattern], 'dataFootnoteRef', 'dataFootnoteBackref'],
+    blockquote: ['cite', ['className', 'github-alert', githubAlertClass]],
     code: [['className', /^language-[A-Za-z0-9_-]+$/, 'math-inline', 'math-display']],
     details: ['open'],
     img: ['src', 'alt', 'title', 'width', 'height', 'align'],
@@ -67,7 +72,7 @@ export const markdownSanitizeSchema: Schema = {
       ['disabled', true],
       'checked',
     ],
-    li: [['className', 'task-list-item']],
+    li: [['className', 'task-list-item'], ['id', footnoteIdPattern]],
     ol: ['start', ['className', 'contains-task-list']],
     section: ['dataFootnotes', ['className', 'footnotes']],
     td: ['align', 'colSpan', 'rowSpan', 'headers'],
@@ -99,6 +104,19 @@ export const markdownSanitizeSchema: Schema = {
     'svg',
     'template',
   ],
+}
+
+export function rehypeFootnoteLinks() {
+  return function transform(tree: Root) {
+    visitHastNode(tree, (element) => {
+      if (element.tagName !== 'a') return
+      const { href, dataFootnoteRef, dataFootnoteBackref } = element.properties
+      if (dataFootnoteRef == null && dataFootnoteBackref == null) return
+      if (typeof href !== 'string' || !href.startsWith('#') || !footnoteIdPattern.test(href.slice(1))) return
+      // The sanitizer adds a clobber prefix to IDs, but leaves fragment links unchanged.
+      element.properties.href = `#${encodeURIComponent(footnoteIdPrefix + href.slice(1))}`
+    })
+  }
 }
 
 export function rehypeWindowsFileUrls() {

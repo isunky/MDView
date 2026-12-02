@@ -1,9 +1,4 @@
-export function getPreviewSelection(preview: HTMLElement | null): Range | null {
-  const selection = preview?.ownerDocument.getSelection()
-  if (!preview || !selection?.rangeCount || selection.isCollapsed) return null
-  const range = selection.getRangeAt(0)
-  return preview.contains(range.commonAncestorContainer) ? range : null
-}
+import { clonePreviewSelection } from './previewSelection'
 
 const inlineStyles: Record<string, string> = {
   table: 'border-collapse:collapse',
@@ -18,16 +13,7 @@ const inlineStyles: Record<string, string> = {
 export function buildFormattedClipboardContent(preview: HTMLElement, selection: Range | null) {
   const root = preview.ownerDocument.createElement('div')
   if (selection) {
-    let content: Node = selection.cloneContents()
-    const common = selection.commonAncestorContainer
-    // Restore the styling and table/list structure around a partial selection.
-    for (let node = common instanceof Element ? common : common.parentElement;
-      node && node !== preview; node = node.parentElement) {
-      const wrapper = node.cloneNode(false)
-      wrapper.appendChild(content)
-      content = wrapper
-    }
-    root.append(content)
+    root.append(clonePreviewSelection(preview, selection))
   } else {
     for (const node of preview.childNodes) root.append(node.cloneNode(true))
   }

@@ -1,8 +1,9 @@
 import { StrictMode } from 'react'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import mermaid from 'mermaid'
 import { savePreviewImage } from '../../platform/previewImageSave'
+import { translations } from '../../i18n'
 import {
   MarkdownPreview,
   type MarkdownPreviewLabels,
@@ -56,6 +57,7 @@ describe('MarkdownPreview', () => {
   it('does not parse the document again when its props are unchanged', () => {
     const codeBlockLabel = vi.fn((language: string) => `${language} code block`)
     const labels: MarkdownPreviewLabels = {
+      ...translations.en.previewLabels,
       copyCode: 'Copy',
       copiedCode: 'Copied',
       plainCodeBlock: 'Code block',
@@ -122,6 +124,79 @@ describe('MarkdownPreview', () => {
     expect(screen.getByText((_, element) => element?.tagName === 'CODE')).toHaveTextContent(
       'const ready = true',
     )
+  })
+
+  it('renders the five GitHub alert types with localized titles and styled body content', () => {
+    const { container } = render(<MarkdownPreview labels={translations.zh.previewLabels} content={[
+      '> [!NOTE]\r\n> Keep this **detail**.', '> [!TIP]  \n> Use `Alt` here.',
+      '> [!IMPORTANT]\n>\n> - Keep the original', '> [!WARNING]\n> Read first.', '> [!CAUTION]\n> Back up now.',
+    ].join('\n\n')} />)
+    const alerts = Array.from(container.querySelectorAll('blockquote.github-alert'))
+    expect(alerts.map((alert) => alert.querySelector('.github-alert-title')?.textContent)).toEqual(['说明', '提示', '重要', '警告', '注意'])
+    expect(alerts.map((alert) => alert.querySelector('svg')?.getAttribute('aria-hidden'))).toEqual(Array(5).fill('true'))
+    expect(alerts[0]).toHaveAttribute('data-mdview-source-start', '1')
+    expect(alerts[0].querySelectorAll('strong')[1]).toHaveTextContent('detail')
+    expect(alerts[1].querySelector('code')).toHaveTextContent('Alt')
+    expect(alerts[2].querySelector('li')).toHaveTextContent('Keep the original')
+    expect(container).not.toHaveTextContent('[!NOTE]')
+  })
+
+  it('keeps ordinary, escaped, inline, unsupported and nested alerts literal', () => {
+    const { container } = render(<MarkdownPreview content={[
+      '> An ordinary quote.', '> \\[!NOTE]\n> Escaped', '> [!NOTE] **Same line**',
+      '> [!UNKNOWN]\n> Unknown', '> > [!TIP]\n> > Nested',
+      '```md\n> [!CAUTION]\n> Example code\n```',
+    ].join('\n\n')} />)
+    expect(container.querySelector('.github-alert')).not.toBeInTheDocument()
+    expect(container).toHaveTextContent('[!NOTE] Same line')
+    expect(container.querySelector('pre')).toHaveTextContent('[!CAUTION]')
+  })
+
+  it('opens the matching footnote without jumping and restores focus on Escape', () => {
+    const { container } = render(<MarkdownPreview content={'Read this[^备注] and again[^备注].\n\n[^备注]: A **formatted** note.\n\n    Another paragraph.'} />)
+    const [first, second] = screen.getAllByRole('link', { name: 'Footnote 1' })
+    expect(first.id).not.toBe(second.id)
+    const target = container.querySelector<HTMLElement>('.footnotes li')!
+    expect(document.getElementById(decodeURIComponent(first.getAttribute('href')!.slice(1)))).toBe(target)
+    target.scrollIntoView = vi.fn()
+
+    fireEvent.click(second)
+    const popup = screen.getByRole('dialog', { name: 'Footnote 1' })
+    expect(popup).toHaveFocus()
+    expect(second).toHaveAttribute('aria-expanded', 'true')
+    expect(within(popup).getByText('formatted').tagName).toBe('STRONG')
+    expect(within(popup).getByText('Another paragraph.')).toBeVisible()
+    expect(within(popup).queryByRole('link', { name: /back to reference/i })).not.toBeInTheDocument()
+    expect(target.scrollIntoView).not.toHaveBeenCalled()
+    fireEvent.keyDown(popup, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(second).toHaveFocus()
+    expect(second).not.toHaveAttribute('aria-controls')
+
+    fireEvent.click(second)
+    fireEvent.click(screen.getByRole('button', { name: 'Jump to footnote' }))
+    expect(target).toHaveFocus()
+    expect(target.scrollIntoView).toHaveBeenCalledOnce()
+    second.scrollIntoView = vi.fn()
+    fireEvent.click(screen.getByRole('link', { name: 'Back to reference 1-2' }))
+    expect(second).toHaveFocus()
+    expect(second.scrollIntoView).toHaveBeenCalledOnce()
+  })
+
+  it('keeps footnotes scoped to their own preview, and closes on outside click or document change', () => {
+    const { rerender } = render(<>
+      <MarkdownPreview content={'First[^note].\n\n[^note]: The first note.'} />
+      <MarkdownPreview content={'Second[^note].\n\n[^note]: The second note.'} />
+    </>)
+    const [first, second] = screen.getAllByRole('link', { name: 'Footnote 1' })
+    expect(first.getAttribute('href')).not.toBe(second.getAttribute('href'))
+    fireEvent.click(second)
+    expect(screen.getByRole('dialog')).toHaveTextContent('The second note.')
+    fireEvent.pointerDown(document.body)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    fireEvent.click(first)
+    rerender(<MarkdownPreview content={'Updated document.'} />)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('marks rendered blocks with internal source line positions', () => {

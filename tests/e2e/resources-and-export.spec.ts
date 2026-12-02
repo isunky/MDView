@@ -3,7 +3,10 @@ import JSZip from 'jszip'
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    const state = { html: 0, docx: 0, docxBytes: [] as number[], pdf: 0, imageReads: 0 }
+    const state = {
+      html: 0, docx: 0, docxBytes: [] as number[], pdf: 0, printableHtml: '', imageReads: 0,
+      imageExport: null as { filename: string; bytes: number[] } | null,
+    }
     const win = window as typeof window & { __MDVIEW_E2E_FILE_ACCESS__?: unknown; __MDVIEW_RESOURCE_STATE__?: typeof state }
     win.__MDVIEW_RESOURCE_STATE__ = state
     win.__MDVIEW_E2E_FILE_ACCESS__ = {
@@ -20,7 +23,11 @@ test.beforeEach(async ({ page }) => {
         state.docxBytes = Array.from(bytes)
         return 'C:\\Docs\\Export.docx'
       },
-      printExportHtml: async () => { state.pdf += 1 },
+      exportSectionImageFile: async ({ blob, filename }: { blob: Blob; filename: string }) => {
+        state.imageExport = { filename, bytes: Array.from(new Uint8Array(await blob.arrayBuffer())) }
+        return filename
+      },
+      printExportHtml: async (html: string) => { state.pdf += 1; state.printableHtml = html },
       readLocalImageFile: async (path: string) => {
         state.imageReads += 1
         return { path, dataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=' }
@@ -141,6 +148,128 @@ test('copies both clipboard formats for a preview selection and the whole docume
   const full = await readClipboard()
   expect(full.html).toContain('<h1>Summary</h1>')
   expect(full.html).toContain('<table')
+})
+
+test('previews footnotes next to the reference without scrolling, then jumps and returns', async ({ page }) => {
+  const paragraphs = Array.from({ length: 35 }, (_, index) => `Body paragraph ${index + 1}.`)
+  await page.getByRole('textbox', { name: 'Markdown source' }).fill([
+    '## Reference section', 'Before the footnote[^note].', ...paragraphs, '[^note]: A **formatted** footnote.',
+  ].join('\n\n'))
+  await page.getByRole('button', { name: 'Preview markdown' }).click()
+  const preview = page.getByLabel('Preview panel')
+  const reference = preview.getByRole('link', { name: 'Footnote 1', exact: true })
+  await reference.focus()
+  const before = await preview.evaluate((element) => element.scrollTop)
+  await reference.press('Enter')
+  const popup = page.getByRole('dialog', { name: 'Footnote 1' })
+  await expect(popup).toBeFocused()
+  await expect(popup.locator('strong', { hasText: 'formatted' })).toBeVisible()
+  expect(await preview.evaluate((element) => element.scrollTop)).toBe(before)
+  const anchorRect = (await reference.boundingBox())!
+  const popupRect = (await popup.boundingBox())!
+  expect(Math.min(Math.abs(popupRect.y - anchorRect.y - anchorRect.height),
+    Math.abs(anchorRect.y - popupRect.y - popupRect.height))).toBeLessThan(12)
+
+  await page.keyboard.press('Escape')
+  await expect(popup).toBeHidden()
+  await expect(reference).toBeFocused()
+  await reference.click()
+  await popup.getByRole('button', { name: 'Jump to footnote' }).click()
+  await expect(popup).toBeHidden()
+  await expect.poll(() => preview.evaluate((element) => element.scrollTop)).toBeGreaterThan(before + 250)
+  await preview.getByRole('link', { name: 'Back to reference 1' }).click()
+  await expect(reference).toBeFocused()
+  await expect.poll(() => preview.evaluate((element) => element.scrollTop)).toBeLessThan(before + 200)
+
+  await page.setViewportSize({ width: 580, height: 420 })
+  await reference.click()
+  await expect(popup).toBeVisible()
+  const compactRect = (await popup.boundingBox())!
+  expect(compactRect.x).toBeGreaterThanOrEqual(0)
+  expect(compactRect.y).toBeGreaterThanOrEqual(0)
+  expect(compactRect.x + compactRect.width).toBeLessThanOrEqual(580)
+  expect(compactRect.y + compactRect.height).toBeLessThanOrEqual(420)
+})
+
+test('renders GitHub alerts in split view, both themes, and the print document', async ({ page, context }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.getByRole('textbox', { name: 'Markdown source' }).fill('> [!WARNING]\n> **Keep a backup.**\n\n> Ordinary quote.')
+  await page.getByRole('button', { name: 'Split preview and source' }).click()
+  const alert = page.locator('blockquote.github-alert-warning')
+  await expect(alert.getByText('Warning', { exact: true })).toBeVisible()
+  await expect(alert.locator('svg')).toBeVisible()
+  await expect(alert).toHaveCSS('border-left-color', 'rgb(138, 91, 0)')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(alert).toHaveCSS('border-left-color', 'rgb(236, 198, 108)')
+  await expect(alert.getByText('Keep a backup.')).toBeVisible()
+  await expect(page.locator('blockquote').filter({ hasText: 'Ordinary quote.' })).not.toHaveClass(/github-alert/)
+
+  await page.getByRole('button', { name: 'File', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Export as PDF' }).click()
+  const getPrintableHtml = () => page.evaluate(() =>
+    (window as typeof window & { __MDVIEW_RESOURCE_STATE__: { printableHtml: string } }).__MDVIEW_RESOURCE_STATE__.printableHtml)
+  await expect.poll(getPrintableHtml).toContain('github-alert-warning')
+  const printPage = await context.newPage()
+  await printPage.emulateMedia({ media: 'print', colorScheme: 'dark' })
+  await printPage.setContent(await getPrintableHtml())
+  const printedAlert = printPage.locator('blockquote.github-alert-warning')
+  await expect(printedAlert.getByText('Warning', { exact: true })).toBeVisible()
+  await expect(printedAlert.locator('svg')).toBeVisible()
+  await expect(printedAlert).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+})
+
+test('exports a formatted selection as PNG and a long chapter as numbered PNGs', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  const paragraphs = Array.from({ length: 45 }, (_, index) => `Paragraph ${index + 1}. Keep this line in the chapter.`)
+  await page.getByRole('textbox', { name: 'Markdown source' }).fill([
+    '# Image chapter', 'Share **this result** with others.',
+    '> [!NOTE]\n> A formatted note.', 'Formula: $E=mc^2$',
+    '```mermaid\nflowchart LR\nA[Start] --> B[Finish]\n```',
+    ...paragraphs, '# Next chapter', 'Not part of the export.',
+  ].join('\n\n'))
+  await page.getByRole('button', { name: 'Preview markdown' }).click()
+  const article = page.getByRole('article', { name: 'Markdown preview' })
+  await article.getByText('this result', { exact: true }).evaluate((element) => {
+    window.getSelection()!.selectAllChildren(element)
+  })
+  const getExport = () => page.evaluate(() =>
+    (window as typeof window & { __MDVIEW_RESOURCE_STATE__: { imageExport: { filename: string; bytes: number[] } | null } }).__MDVIEW_RESOURCE_STATE__.imageExport)
+  const checkPng = async (bytes: Uint8Array) => {
+    expect(Array.from(bytes.slice(0, 4))).toEqual([137, 80, 78, 71])
+    const image = await page.evaluate(async (dataUrl) => {
+      const image = new Image()
+      image.src = dataUrl
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.naturalWidth
+      canvas.height = image.naturalHeight
+      const context = canvas.getContext('2d')!
+      context.drawImage(image, 0, 0)
+      const white = context.getImageData(0, 0, 1, 1).data[0]
+      const dark = context.getImageData(50, 50, 750, canvas.height - 100).data
+        .filter((value, index) => index % 4 === 0 && value < 170).length
+      return { width: canvas.width, height: canvas.height, white, dark }
+    }, `data:image/png;base64,${Buffer.from(bytes).toString('base64')}`)
+    expect(image.width).toBe(1800)
+    expect(image.white).toBe(255)
+    expect(image.dark).toBeGreaterThan(100)
+    return image.height
+  }
+
+  await page.getByRole('button', { name: 'Reading', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Export selection as image' }).click()
+  await expect.poll(async () => (await getExport())?.filename).toMatch(/\.png$/)
+  expect(await checkPng(Uint8Array.from((await getExport())!.bytes))).toBeLessThan(280)
+
+  await page.evaluate(() => window.getSelection()!.removeAllRanges())
+  await page.getByRole('button', { name: 'Reading', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Export chapter as image' }).click()
+  await expect.poll(async () => (await getExport())?.filename, { timeout: 20_000 }).toMatch(/Image chapter\.zip$/)
+  const zip = await JSZip.loadAsync(Uint8Array.from((await getExport())!.bytes))
+  const pages = zip.file(/\.png$/)
+  expect(pages.length).toBeGreaterThan(1)
+  expect(pages[0].name).toMatch(/-01\.png$/)
+  for (const page of pages) await checkPng(await page.async('uint8array'))
 })
 
 test('keeps a long preview scrollable', async ({ page }) => {

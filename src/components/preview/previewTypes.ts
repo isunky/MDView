@@ -1,4 +1,12 @@
+import type { GithubAlertTitles } from '../../domain/githubAlerts'
+
 export type MarkdownPreviewLabels = {
+  githubAlertTitles: GithubAlertTitles
+  footnoteSection: string
+  footnoteTitle: (number: string) => string
+  footnoteJump: string
+  footnoteClose: string
+  footnoteReturn: (number: number, occurrence: number) => string
   copyCode: string
   copiedCode: string
   plainCodeBlock: string

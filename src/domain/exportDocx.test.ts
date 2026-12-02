@@ -3,10 +3,30 @@ import { buildExportDocx } from './exportDocx'
 import { createExportDocxDefaultPath } from './exportDocxPath'
 import { renderMermaidToPng } from './docxMermaidImage'
 import JSZip from 'jszip'
+import { translations } from '../i18n'
 
 vi.mock('./docxMermaidImage', () => ({ renderMermaidToPng: vi.fn() }))
 
 describe('exportDocx', () => {
+  it('keeps GitHub alert titles and body formatting in Word', async () => {
+    const result = await buildExportDocx({
+      title: 'Guide',
+      content: '> [!WARNING]\n> **Save a copy** before continuing.\n>\n> - Keep the original\n\n> [!NOTE] An ordinary quote.',
+      sourcePath: null,
+      readLocalImageFile: vi.fn(),
+      githubAlertTitles: translations.zh.previewLabels.githubAlertTitles,
+    })
+    const zip = await JSZip.loadAsync(result.bytes)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect(xml).toContain('>警告<')
+    expect(xml).toContain('<w:left w:val="single" w:color="8A5B00"')
+    const doc = new DOMParser().parseFromString(xml, 'application/xml')
+    const bold = Array.from(doc.getElementsByTagName('w:r')).find((run) => run.textContent === 'Save a copy')
+    expect(bold?.getElementsByTagName('w:b')).toHaveLength(1)
+    expect(xml).toContain('Keep the original')
+    expect(xml).not.toContain('[!WARNING]')
+    expect(xml).toContain('[!NOTE] An ordinary quote.')
+  })
   it.each([
     { width: 2000, height: 1000, displayWidth: 687, displayHeight: 343 },
     { width: 1000, height: 2000, displayWidth: 461, displayHeight: 922 },
