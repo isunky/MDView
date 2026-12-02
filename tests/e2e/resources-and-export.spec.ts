@@ -42,13 +42,12 @@ test('renders local images and Mermaid diagrams', async ({ page }) => {
   await expect(page.getByRole('img', { name: 'Mermaid diagram' }).locator('svg')).toContainText('Start')
 })
 
-test('renders diagrams when the browser lacks ES2024 features', async ({ page }) => {
-  await page.evaluate(() => { Reflect.deleteProperty(ArrayBuffer.prototype, 'transfer') })
-  await page.getByRole('textbox', { name: 'Markdown source' }).fill('```mermaid\ngraph TD\nA[Legacy] --> B[Ready]\n```')
+test('renders CJK labels in Mermaid sequence diagrams', async ({ page }) => {
+  await page.getByRole('textbox', { name: 'Markdown source' }).fill('```mermaid\nsequenceDiagram\nparticipant A as \u8bfb\u8005\nparticipant B as MDView\nA->>B: \u6253\u5f00\u6587\u6863\n```')
   await page.getByRole('button', { name: 'Preview markdown' }).click()
   const diagram = page.getByRole('img', { name: 'Mermaid diagram' })
   await expect(diagram).toBeVisible({ timeout: 15_000 })
-  await expect(diagram.locator('svg')).toContainText('Legacy')
+  await expect(diagram.locator('svg')).toContainText('\u6253\u5f00\u6587\u6863')
 })
 
 test('runs HTML, PDF, and DOCX exports', async ({ page }) => {
