@@ -39,15 +39,23 @@
 
 ## 中文
 
-一份 AI 起草的方案，发出去之前往往还要细读一遍。用 MDView 打开 Markdown，可以顺着目录逐节看，也可以直接跳到关心的地方。图表和公式随文呈现，遇到脚注也不必翻到文末。一时没读完，下次打开还能从原处接着读。
+AI 起草了一份方案，手头还有几份资料要对照。用 MDView 打开 Markdown，不用先转成 Word，就能坐下来把内容读一遍，看看哪些地方还需要斟酌。
 
-需要改几处，就让原文和预览并排显示，边改边看。只想发给同事一张表，右键复制排版或存成一张长图就够了。整份文档可以导出为 Word、HTML，也能打印成 PDF。Mermaid 图表会随 Word 一起导出；收到的 Word 文件也可以转成 Markdown，在本地继续整理。
+- **长文慢慢读**：用目录找章节，点一下就能在原处看脚注。图表和公式跟着正文一起显示；一时没读完，下次还能接着读。
+- **边核对，边修改**：原文和预览并排显示，两边可同步滚动。改完一句，不用切换窗口就能看到效果。
+- **只发对方需要的部分**：选中一段结论或一张表，右键可以带格式复制、复制纯文本，或存成一张 PNG 长图。
+
+如果同事还要接着改整份方案，就导出 Word：正文仍可编辑，Mermaid 图表也会随文保留。定稿可以发成独立 HTML，或打印成 PDF；收到的 Word 文件也能在本地导入为 Markdown 草稿。
 
 ## English
 
-An AI-generated draft still needs a careful read before it goes anywhere. Open the Markdown file in MDView and follow the outline at your own pace, with diagrams and formulas alongside the text and footnotes you can read in place. Step away whenever you need to; the next time you open the file, you can pick up where you left off.
+You have an AI-generated draft and a few references to check. Open the Markdown file in MDView and read it as a document before deciding what needs to change. There's no need to convert it first.
 
-When something needs changing, put the source and preview side by side. When all a colleague needs is a table, right-click to copy it with formatting or save it as a single PNG. For the full document, export to Word or HTML, or print to PDF. Word exports include Mermaid diagrams, and you can turn an incoming Word file into Markdown without uploading it.
+- **Find your place and keep it.** Jump through the outline, read footnotes in place, and see diagrams and formulas alongside the text. Reopen the file and pick up where you left off.
+- **Edit as you review.** Keep the source and preview side by side with synchronized scrolling, and see how a change reads without switching windows.
+- **Send just what someone needs.** Right-click a selected passage or table to copy it with formatting, copy plain text, or save it as one long PNG.
+
+When a colleague needs to edit the whole draft, send a Word export: the text stays editable and Mermaid diagrams come along as images. For a finished copy, save standalone HTML or print to PDF. You can also import an incoming Word file as a Markdown draft on your own device.
 
 <a id="install"></a>
 
