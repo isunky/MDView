@@ -62,6 +62,7 @@ type ConversionContext = {
   readLocalImageFile: (path: string) => Promise<LocalImageFile>
   formulaImageFallbacks: number
   formulaTextFallbacks: number
+  mermaidFallbacks: number
   nextOrderedListInstance: number
 }
 
@@ -69,6 +70,7 @@ export type DocxExportResult = {
   bytes: Uint8Array
   formulaImageFallbacks: number
   formulaTextFallbacks: number
+  mermaidFallbacks: number
 }
 
 type DocxBlock = Paragraph | Table
@@ -108,6 +110,9 @@ const codeFont = {
 }
 const bodyFontSize = 28
 const bodyFirstLineIndent = 560
+const pageSize = { width: millimetersToTwip(210), height: millimetersToTwip(297) }
+const horizontalPageMargin = millimetersToTwip(14)
+const verticalPageMargin = millimetersToTwip(20)
 
 export async function buildExportDocx({
   title,
@@ -123,6 +128,7 @@ export async function buildExportDocx({
     readLocalImageFile,
     formulaImageFallbacks: 0,
     formulaTextFallbacks: 0,
+    mermaidFallbacks: 0,
     nextOrderedListInstance: 1,
   }
   const children = await convertBlocks(tree.children, context)
@@ -180,11 +186,12 @@ export async function buildExportDocx({
       {
         properties: {
           page: {
+            size: pageSize,
             margin: {
-              top: millimetersToTwip(20),
-              right: millimetersToTwip(14),
-              bottom: millimetersToTwip(20),
-              left: millimetersToTwip(14),
+              top: verticalPageMargin,
+              right: horizontalPageMargin,
+              bottom: verticalPageMargin,
+              left: horizontalPageMargin,
               header: millimetersToTwip(8),
               footer: millimetersToTwip(8),
             },
@@ -216,7 +223,12 @@ export async function buildExportDocx({
   })
   const buffer = await Packer.toArrayBuffer(document)
 
-  return { bytes: new Uint8Array(buffer), formulaImageFallbacks: context.formulaImageFallbacks, formulaTextFallbacks: context.formulaTextFallbacks }
+  return {
+    bytes: new Uint8Array(buffer),
+    formulaImageFallbacks: context.formulaImageFallbacks,
+    formulaTextFallbacks: context.formulaTextFallbacks,
+    mermaidFallbacks: context.mermaidFallbacks,
+  }
 }
 
 function createHeadingStyle(size: number, before: number, after: number, color = '111827') {
@@ -268,9 +280,11 @@ async function convertBlock(
     case 'list':
       return convertList(node, context, listLevel)
     case 'blockquote':
-      return convertBlockquote(node.children)
+      return convertBlockquote(node.children, context)
     case 'code':
-      return [convertCodeBlock(node.value, node.lang)]
+      return [isMermaidLanguage(node.lang)
+        ? await convertMermaidBlock(node.value, context)
+        : convertCodeBlock(node.value, node.lang)]
     case 'table':
       return [await convertTable(node, context)]
     case 'thematicBreak':
@@ -354,6 +368,9 @@ async function convertListItem(
         ...await convertInlineChildren(firstChild.children, context),
       ],
     }))
+  } else if (firstChild?.type === 'code' && isMermaidLanguage(firstChild.lang)) {
+    blocks.push(new Paragraph({ ...listOptions, children: [new TextRun(marker)] }))
+    blocks.push(await convertMermaidBlock(firstChild.value, context))
   } else if (firstChild) {
     blocks.push(new Paragraph({
       ...listOptions,
@@ -372,11 +389,16 @@ async function convertListItem(
   return blocks
 }
 
-async function convertBlockquote(children: readonly Content[]): Promise<DocxBlock[]> {
-  return children
-    .map((child) => toString(child).trim())
-    .filter(Boolean)
-    .map((text) => new Paragraph({
+async function convertBlockquote(children: readonly Content[], context: ConversionContext): Promise<DocxBlock[]> {
+  const blocks: DocxBlock[] = []
+  for (const child of children.flatMap(getBlockquoteParts)) {
+    if (child.type === 'code' && isMermaidLanguage(child.lang)) {
+      blocks.push(await convertMermaidBlock(child.value, context))
+      continue
+    }
+    const text = toString(child).trim()
+    if (!text) continue
+    blocks.push(new Paragraph({
       children: [new TextRun({ text, italics: true, color: '475467' })],
       indent: { left: convertInchesToTwip(0.25) },
       spacing: { before: 80, after: 180, line: 340, lineRule: LineRuleType.AUTO },
@@ -385,6 +407,46 @@ async function convertBlockquote(children: readonly Content[]): Promise<DocxBloc
         left: { style: BorderStyle.SINGLE, size: 8, color: '0F766E', space: 8 },
       },
     }))
+  }
+  return blocks
+}
+
+function getBlockquoteParts(node: Content): Content[] {
+  if (node.type !== 'blockquote') return [node]
+  const parts = node.children.flatMap(getBlockquoteParts)
+  return parts.some((part) => part.type === 'code' && isMermaidLanguage(part.lang)) ? parts : [node]
+}
+
+function isMermaidLanguage(language: string | null | undefined) {
+  return language?.toLowerCase() === 'mermaid'
+}
+
+async function convertMermaidBlock(chart: string, context: ConversionContext): Promise<Paragraph> {
+  try {
+    const { renderMermaidToPng } = await import('./docxMermaidImage')
+    const { bytes, width, height } = await renderMermaidToPng(chart)
+    const spacing = { before: 160, after: 220 }
+    // docx ImageRun uses 96-dpi pixels (15 twips per pixel).
+    const maxWidth = (pageSize.width - horizontalPageMargin * 2) / 15
+    const maxHeight = (pageSize.height - verticalPageMargin * 2 - spacing.before - spacing.after - 360) / 15
+    const scale = Math.min(1, maxWidth / width, maxHeight / height)
+    return new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing,
+      children: [new ImageRun({
+        type: 'png',
+        data: bytes,
+        transformation: {
+          width: Math.max(1, Math.floor(width * scale)),
+          height: Math.max(1, Math.floor(height * scale)),
+        },
+        altText: { title: 'Mermaid diagram', description: 'Mermaid diagram', name: 'Mermaid diagram' },
+      })],
+    })
+  } catch {
+    context.mermaidFallbacks += 1
+    return convertCodeBlock(chart, 'mermaid')
+  }
 }
 
 function convertCodeBlock(value: string, language: string | null | undefined): Paragraph {

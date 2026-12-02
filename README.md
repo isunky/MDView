@@ -78,7 +78,7 @@ AI 写好的方案、平时积累的笔记，或是项目里的技术文档，�
 
 手头有 Word 文档？可以将 `.docx` 导入为 Markdown 草稿，修改后保存成 `.md`，原文件不会被改动。转换在本机进行；首次使用时需要准备 Python 和转换组件，下载组件需要联网。
 
-整理好内容后，可以导出排版整洁的 Word、独立 HTML，或通过系统打印生成 PDF。导出前会说明格式差异，例如 Word 中的 Mermaid 图表会保留为代码。导出 HTML 或 Word 后，也可以直接打开文件或所在文件夹。
+整理好内容后，可以导出排版整洁的 Word、独立 HTML，或通过系统打印生成 PDF。导出的 Word 正文可继续编辑，Mermaid 图表也会以图片随文保留。导出 HTML 或 Word 后，可以直接打开文件或所在文件夹。
 
 更多产品设计背景可阅读[《给 Markdown 一个好读的家：我为什么做了 MDView》](docs/articles/MDView-wechat-intro.zh-CN.md)。
 
@@ -122,7 +122,7 @@ Your documents stay on your device. You can remove recent-file entries or tempor
 
 Have a Word document to work with? Import a `.docx` as a Markdown draft, edit it, and save it as `.md`; the original Word file stays untouched. Conversion takes place locally. First-time setup requires Python and conversion components, and downloading those components requires internet access.
 
-When you're ready to share, export a neatly formatted Word document or standalone HTML, or use system printing to create a PDF. MDView explains format differences before export: for example, Mermaid diagrams are kept as code in Word. After exporting HTML or Word, you can open the file or its folder straight away.
+When you're ready to share, export a neatly formatted Word document or standalone HTML, or use system printing to create a PDF. The Word document stays editable, with Mermaid diagrams embedded as images. After exporting HTML or Word, you can open the file or its folder straight away.
 
 ## 下载与安装 / Installation
 
@@ -141,7 +141,7 @@ When you're ready to share, export a neatly formatted Word document or standalon
 
 **macOS：**因发布包尚未完成 Apple 签名与公证，建议在自己的 Mac 上[通过 AI 辅助编译](#ai-build)。本地构建仍可能出现系统安全提示。
 
-Mermaid 图表预览与 HTML/PDF 导出需要支持 ES2024 的浏览器内核（Safari 17.4 或更新版本）；旧版 macOS 可能无法使用这些图表功能。
+Mermaid 图表预览和导出需要支持 ES2024 的浏览器内核（Safari 17.4 或更新版本）。旧版 macOS 可能无法渲染图表；导出 Word 时，未能渲染的图表会保留为源码。
 
 <details>
 <summary>English installation notes</summary>
@@ -152,7 +152,7 @@ Use the App menu to check for updates: the MSI edition can install an available 
 
 The macOS Universal DMG supports Intel and Apple Silicon on macOS 10.15+. It uses ad-hoc signing without Developer ID signing or Apple notarization and may be blocked by macOS. We recommend building from source on your own Mac.
 
-Mermaid preview and HTML/PDF export of diagrams require an ES2024-capable browser engine (Safari 17.4 or later). These diagram features may not work on older macOS versions.
+Previewing and exporting Mermaid diagrams requires an ES2024-capable browser engine (Safari 17.4 or later). On older macOS versions, diagrams may not render; Word export preserves their source code in that case.
 
 </details>
 

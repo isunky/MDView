@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test'
+import JSZip from 'jszip'
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    const state = { html: 0, docx: 0, pdf: 0, imageReads: 0 }
+    const state = { html: 0, docx: 0, docxBytes: [] as number[], pdf: 0, imageReads: 0 }
     const win = window as typeof window & { __MDVIEW_E2E_FILE_ACCESS__?: unknown; __MDVIEW_RESOURCE_STATE__?: typeof state }
     win.__MDVIEW_RESOURCE_STATE__ = state
     win.__MDVIEW_E2E_FILE_ACCESS__ = {
@@ -14,7 +15,11 @@ test.beforeEach(async ({ page }) => {
       saveMarkdownFile: async (path: string) => path,
       saveMarkdownFileAs: async () => 'C:\\Docs\\Saved.md',
       exportHtmlFile: async () => { state.html += 1; return 'C:\\Docs\\Export.html' },
-      exportDocxFile: async () => { state.docx += 1; return 'C:\\Docs\\Export.docx' },
+      exportDocxFile: async (bytes: Uint8Array) => {
+        state.docx += 1
+        state.docxBytes = Array.from(bytes)
+        return 'C:\\Docs\\Export.docx'
+      },
       printExportHtml: async () => { state.pdf += 1 },
       readLocalImageFile: async (path: string) => {
         state.imageReads += 1
@@ -62,6 +67,45 @@ test('runs HTML, PDF, and DOCX exports', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => (window as typeof window & { __MDVIEW_RESOURCE_STATE__?: { html: number } }).__MDVIEW_RESOURCE_STATE__?.html)).toBe(1)
   await expect.poll(() => page.evaluate(() => (window as typeof window & { __MDVIEW_RESOURCE_STATE__?: { pdf: number } }).__MDVIEW_RESOURCE_STATE__?.pdf)).toBe(1)
   await expect.poll(() => page.evaluate(() => (window as typeof window & { __MDVIEW_RESOURCE_STATE__?: { docx: number } }).__MDVIEW_RESOURCE_STATE__?.docx)).toBe(1)
+})
+
+test('embeds Mermaid PNGs in Word from edit mode and falls back per diagram', async ({ page }) => {
+  await page.getByRole('textbox', { name: 'Markdown source' }).fill([
+    '```mermaid\nflowchart LR\nA[开始] --> B[结束]\n```',
+    '```mermaid\ninvalid chart\n```',
+    '> ```mermaid\n> sequenceDiagram\n> A->>B: 打开文档\n> ```',
+  ].join('\n\n'))
+  await page.getByRole('button', { name: 'File', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Export as Word (.docx)' }).click()
+  await expect(page.getByText(/Could not render 1 Mermaid/)).toBeVisible({ timeout: 20_000 })
+
+  const bytes = await page.evaluate(() =>
+    (window as typeof window & { __MDVIEW_RESOURCE_STATE__: { docxBytes: number[] } }).__MDVIEW_RESOURCE_STATE__.docxBytes)
+  const zip = await JSZip.loadAsync(Uint8Array.from(bytes))
+  const images = zip.file(/^word\/media\/.*\.png$/)
+  const xml = await zip.file('word/document.xml')!.async('string')
+  expect(images).toHaveLength(2)
+  expect(xml.match(/<w:drawing>/g)).toHaveLength(2)
+  expect(xml).toContain('invalid chart')
+  expect(xml).not.toContain('flowchart LR')
+  expect(xml).not.toContain('sequenceDiagram')
+
+  for (const image of images) {
+    const png = await image.async('base64')
+    const coloredPixels = await page.evaluate(async (base64) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${base64}`
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.naturalWidth
+      canvas.height = image.naturalHeight
+      const context = canvas.getContext('2d')!
+      context.drawImage(image, 0, 0)
+      return context.getImageData(0, 0, canvas.width, canvas.height).data
+        .filter((value, index) => index % 4 === 0 && value < 180).length
+    }, png)
+    expect(coloredPixels).toBeGreaterThan(100)
+  }
 })
 
 test('keeps a long preview scrollable', async ({ page }) => {

@@ -4,9 +4,11 @@ import { useDocumentExport } from './useDocumentExport'
 import { loadTranslation, translations } from '../i18n'
 import type { FileAccess } from '../platform/fileAccess'
 import { buildExportHtml } from '../domain/exportHtml'
+import { buildExportDocx } from '../domain/exportDocx'
 
 vi.mock('../domain/exportHtml', () => ({ buildExportHtml: vi.fn(() => '<html>export</html>') }))
 vi.mock('../domain/exportPreview', () => ({ createLightExportContent: async () => ({ html: '<p>content</p>', unresolvedResources: [] }) }))
+vi.mock('../domain/exportDocx', () => ({ buildExportDocx: vi.fn() }))
 
 describe('export workflow', () => {
   it.each(['ja', 'ko', 'es'] as const)('exports HTML with the %s language tag', async (language) => {
@@ -45,20 +47,25 @@ describe('export workflow', () => {
     expect(printExportHtml).toHaveBeenCalledOnce()
   })
 
-  it('asks about Mermaid before generating Word, and allows choosing HTML', async () => {
-    const exportHtmlFile = vi.fn(async () => '/tmp/diagram.html')
-    const exportDocxFile = vi.fn()
+  it.each([true, false])('saves Word directly and only reports fallback after saving (%s)', async (saved) => {
+    const bytes = new Uint8Array([1, 2])
+    vi.mocked(buildExportDocx).mockResolvedValueOnce({
+      bytes, formulaImageFallbacks: 1, formulaTextFallbacks: 0, mermaidFallbacks: 2,
+    })
+    const path = saved ? '/tmp/diagram.docx' : null
+    const exportDocxFile = vi.fn(async () => path)
+    const setStatusMessage = vi.fn()
+    const t = translations.en
     const { result } = renderHook(() => useDocumentExport({
       closeMenu: vi.fn(), document: { content: '```mermaid\nflowchart LR\nA-->B\n```', path: null, title: 'diagram.md' },
-      fileAccess: { exportHtmlFile, exportDocxFile } as unknown as FileAccess,
-      language: 'en', previewRef: { current: document.createElement('article') }, setStatusMessage: vi.fn(), t: translations.en,
+      fileAccess: { exportDocxFile } as unknown as FileAccess,
+      language: 'en', previewRef: { current: null }, setStatusMessage, t,
     }))
     await act(async () => { await result.current.exportDocx() })
-    expect(result.current.isWordWarningOpen).toBe(true)
-    expect(exportDocxFile).not.toHaveBeenCalled()
-    await act(async () => { await result.current.exportHtmlInstead() })
-    expect(result.current.isWordWarningOpen).toBe(false)
-    expect(result.current.lastExportPath).toBe('/tmp/diagram.html')
-    expect(exportHtmlFile).toHaveBeenCalledOnce()
+    expect(exportDocxFile).toHaveBeenCalledWith(bytes, null, 'diagram.md')
+    expect(result.current.lastExportPath).toBe(path)
+    expect(setStatusMessage).toHaveBeenLastCalledWith(saved
+      ? `${t.exportDocxSavedWithFormulaFallbacks(1, 0)} ${t.exportDocxMermaidFallbacks(2)}`
+      : t.exportCanceled)
   })
 })
