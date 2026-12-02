@@ -241,8 +241,6 @@ export const japanese: Translation = {
   unsaved: '未保存',
   find: '検索',
   readingMenu: '閲覧',
-  copyFormattedSelection: '選択範囲を書式付きでコピー',
-  copyFormattedDocument: '文書全体を書式付きでコピー',
   copyFormattedSuccess: '書式付きでコピーしました',
   copyFormattedEmpty: 'コピーできる内容がありません。',
   copyFormattedFailed: '書式付きでコピーできませんでした。',
@@ -358,6 +356,9 @@ export const japanese: Translation = {
   reloadDiskVersion: 'ディスクから再読み込み',
   retryFile: '再試行',
   previewLabels: {
+    previewContextMenu: 'プレビュー操作',
+    copyFormattedSelection: '選択範囲を書式付きでコピー',
+    copyFormattedDocument: '文書全体を書式付きでコピー',
     exportSelectionImage: '選択範囲を長い画像に書き出す',
     exportChapterImage: 'このセクションを長い画像に書き出す',
     githubAlertTitles: { note: '注記', tip: 'ヒント', important: '重要', warning: '警告', caution: '注意' },

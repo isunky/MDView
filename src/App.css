@@ -1286,18 +1286,18 @@
   outline: 1px solid var(--focus);
 }
 
-.preview-image-menu {
+.preview-context-menu {
   width: max-content;
   max-width: calc(100vw - 16px);
 }
 
-.preview-image-menu button {
+.preview-context-menu button {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.preview-image-menu svg { width: 15px; height: 15px; flex: none; }
+.preview-context-menu svg { width: 15px; height: 15px; flex: none; }
 
 .outline-branch-actions {
   display: flex;

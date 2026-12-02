@@ -115,11 +115,12 @@ test('embeds Mermaid PNGs in Word from edit mode and falls back per diagram', as
   }
 })
 
-test('copies both clipboard formats for a preview selection and the whole document', async ({ page, context }) => {
+test('copies both clipboard formats for a preview selection and the whole document from the context menu', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.getByRole('textbox', { name: 'Markdown source' }).fill('# Summary\n\n**Key finding** and details.\n\n| A | B |\n| --- | --- |\n| One | Two |')
   await page.getByRole('button', { name: 'Preview markdown' }).click()
-  await page.locator('.markdown-preview strong').evaluate((element) => {
+  const selectedText = page.getByText('Key finding', { exact: true })
+  await selectedText.evaluate((element) => {
     window.getSelection()!.selectAllChildren(element)
   })
 
@@ -130,8 +131,10 @@ test('copies both clipboard formats for a preview selection and the whole docume
       text: await (await item.getType('text/plain')).text(),
     }
   })
-  await page.getByRole('button', { name: 'Reading', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Copy formatted selection', exact: true }).click()
+  await selectedText.click({ button: 'right' })
+  const menu = page.getByRole('menu', { name: 'Preview actions' })
+  await expect(menu.getByRole('menuitem', { name: 'Export selection as a long image' })).toBeVisible()
+  await menu.getByRole('menuitem', { name: 'Copy formatted selection', exact: true }).click()
   await expect(page.getByText('Formatted content copied')).toBeVisible()
   const selected = await readClipboard()
   expect(selected.text).toBe('Key finding')
@@ -142,12 +145,14 @@ test('copies both clipboard formats for a preview selection and the whole docume
     window.getSelection()!.removeAllRanges()
     Object.defineProperty(window, 'ClipboardItem', { configurable: true, value: undefined })
   })
-  await page.getByRole('button', { name: 'Reading', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Copy full document with formatting', exact: true }).click()
+  await selectedText.click({ button: 'right' })
+  await menu.getByRole('menuitem', { name: 'Copy full document with formatting', exact: true }).click()
   await expect.poll(async () => (await readClipboard()).text).toContain('One\tTwo')
   const full = await readClipboard()
   expect(full.html).toContain('<h1>Summary</h1>')
   expect(full.html).toContain('<table')
+  await page.getByRole('button', { name: 'Reading', exact: true }).click()
+  await expect(page.getByRole('menuitem', { name: /copy.*format/i })).toHaveCount(0)
 })
 
 test('previews footnotes next to the reference without scrolling, then jumps and returns', async ({ page }) => {

@@ -241,8 +241,6 @@ export const korean: Translation = {
   unsaved: '저장되지 않음',
   find: '찾기',
   readingMenu: '읽기',
-  copyFormattedSelection: '선택 영역을 서식과 함께 복사',
-  copyFormattedDocument: '문서 전체를 서식과 함께 복사',
   copyFormattedSuccess: '서식 있는 콘텐츠를 복사했습니다',
   copyFormattedEmpty: '복사할 내용이 없습니다.',
   copyFormattedFailed: '서식 있는 콘텐츠를 복사할 수 없습니다.',
@@ -358,6 +356,9 @@ export const korean: Translation = {
   reloadDiskVersion: '디스크에서 다시 불러오기',
   retryFile: '다시 시도',
   previewLabels: {
+    previewContextMenu: '미리보기 작업',
+    copyFormattedSelection: '선택 영역을 서식과 함께 복사',
+    copyFormattedDocument: '문서 전체를 서식과 함께 복사',
     exportSelectionImage: '선택 영역을 긴 이미지로 내보내기',
     exportChapterImage: '이 섹션을 긴 이미지로 내보내기',
     githubAlertTitles: { note: '참고', tip: '팁', important: '중요', warning: '경고', caution: '주의' },

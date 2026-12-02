@@ -152,22 +152,30 @@ describe('MarkdownPreview', () => {
     expect(container.querySelector('pre')).toHaveTextContent('[!CAUTION]')
   })
 
-  it('opens the image export context menu from the keyboard and restores focus on Escape', () => {
+  it('navigates the preview context menu by keyboard and restores focus on Escape', () => {
     const onExportSectionImage = vi.fn()
-    render(<MarkdownPreview content={'# Chapter\n\nSome **text**.'} onExportSectionImage={onExportSectionImage} />)
+    const onCopyFormatted = vi.fn()
+    render(<MarkdownPreview content={'# Chapter\n\nSome **text**.'}
+      onCopyFormatted={onCopyFormatted} onExportSectionImage={onExportSectionImage} />)
     const preview = screen.getByRole('article', { name: 'Markdown preview' })
     preview.focus()
     fireEvent.keyDown(preview, { key: 'F10', shiftKey: true })
-    const item = screen.getByRole('menuitem', { name: 'Export this section as a long image' })
-    expect(item).toHaveFocus()
-    fireEvent.keyDown(item, { key: 'Escape' })
+    const copy = screen.getByRole('menuitem', { name: 'Copy full document with formatting' })
+    const image = screen.getByRole('menuitem', { name: 'Export this section as a long image' })
+    expect(copy).toHaveFocus()
+    fireEvent.keyDown(copy, { key: 'ArrowDown' })
+    expect(image).toHaveFocus()
+    fireEvent.keyDown(image, { key: 'ArrowUp' })
+    expect(copy).toHaveFocus()
+    fireEvent.keyDown(copy, { key: 'Escape' })
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     expect(preview).toHaveFocus()
     expect(onExportSectionImage).not.toHaveBeenCalled()
+    expect(onCopyFormatted).not.toHaveBeenCalled()
 
     const body = screen.getByText('text')
     fireEvent.contextMenu(body)
-    fireEvent.click(screen.getByRole('menuitem'))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Export this section as a long image' }))
     expect(onExportSectionImage).toHaveBeenCalledWith(expect.objectContaining({ block: body.closest('p'), selection: null }))
   })
 

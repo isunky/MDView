@@ -78,7 +78,7 @@ AI 写的方案、平时积累的笔记，或是项目里的技术文档，用 M
 
 ### 发一段内容，或交付整份文档
 
-只想把一个结论或一张表发给同事？在「阅读」菜单里，可以复制选区或全文的排版内容，贴到支持富文本的邮件或文档里。想把一段内容连同排版一起发出去，可以在预览中右键，把选区或所在章节导出为一张浅色 PNG 长图。
+只想把一个结论或一张表发给同事？在预览中右键，可以复制选区或全文的排版内容，贴到支持富文本的邮件或文档里。也可以从同一个菜单把选区或所在章节导出为一张浅色 PNG 长图。
 
 手头有 Word 文档？可以将 `.docx` 导入为 Markdown 草稿，修改后保存成 `.md`，原文件不会被改动。转换在本机进行；首次使用时需要准备 Python 和转换组件，下载组件需要联网。
 
@@ -128,7 +128,7 @@ Your documents stay on your device. You can remove recent-file entries or tempor
 
 ### Share an excerpt or deliver the whole document
 
-Need to send a conclusion or a table? Use the Reading menu to copy a selection or the whole document with formatting, then paste it into a document or email that supports rich text. To share the rendered layout as an image, right-click the selection or section in the preview and export it as a single light-background PNG.
+Need to send a conclusion or a table? Right-click in the preview to copy a selection or the whole document with formatting, then paste it into a document or email that supports rich text. The same menu can export a selection or section as a single light-background PNG.
 
 Have a Word document to work with? Import a `.docx` as a Markdown draft, edit it, and save it as `.md`; the original Word file stays untouched. Conversion takes place locally. First-time setup requires Python and conversion components, and downloading those components requires internet access.
 
