@@ -2,7 +2,7 @@
   <img src="src/assets/app-icon.png" alt="MDView logo" width="96" height="96" />
   <h1>MDView</h1>
   <p><strong>面向 AI 场景的轻量 Markdown 阅读器。</strong><br />A lightweight Markdown reader for AI workflows.</p>
-  <p>美观易读 · 打开轻快 · 免费无广告<br />Beautifully readable · Quick to open · Free and ad-free</p>
+  <p>美观易读 · 打开轻快 · 免费无广告<br />Clean layout · Opens quickly · Free and ad-free</p>
   <p>
     <a href="https://github.com/isunky/MDView/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/isunky/MDView?style=flat-square&color=0f8f83" /></a>
     <a href="LICENSE"><img alt="GPL-3.0 license" src="https://img.shields.io/github/license/isunky/MDView?style=flat-square" /></a>
@@ -39,19 +39,15 @@
 
 ## 中文
 
-AI 写的方案、自己的笔记、项目里的 README，打开就能读，不必对着源码。不用注册账号。
+一份 AI 起草的方案，发出去之前往往还要细读一遍。用 MDView 打开 Markdown，可以顺着目录逐节看，也可以直接跳到关心的地方。图表和公式随文呈现，遇到脚注也不必翻到文末。一时没读完，下次打开还能从原处接着读。
 
-- **读长文**：用目录跳章节、点脚注就地查看，下次打开接着读。字体与主题可调，Mermaid 图表、公式、提示块和色值色块都能直接看。
-- **改几处**：用分屏边改边看，两边可以同步滚动。支持查找替换、粘贴图片和本地草稿恢复。
-- **发给别人**：预览中右键可带格式复制、复制纯文本或导出一张 PNG 长图。整份文档可导出为 Word、HTML，或打印成 PDF。Word 导出保留 Mermaid 图形，也可把收到的 `.docx` 导入为 Markdown。
+需要改几处，就让原文和预览并排显示，边改边看。只想发给同事一张表，右键复制排版或存成一张长图就够了。整份文档可以导出为 Word、HTML，也能打印成 PDF。Mermaid 图表会随 Word 一起导出；收到的 Word 文件也可以转成 Markdown，在本地继续整理。
 
 ## English
 
-Open an AI draft, your notes, or a project README as a readable document instead of a page of source. No account required.
+An AI-generated draft still needs a careful read before it goes anywhere. Open the Markdown file in MDView and follow the outline at your own pace, with diagrams and formulas alongside the text and footnotes you can read in place. Step away whenever you need to; the next time you open the file, you can pick up where you left off.
 
-- **Read**: Jump through the outline, preview footnotes in place, and resume where you left off. Customize fonts and themes; see Mermaid diagrams, formulas, callouts, and color swatches inline.
-- **Edit**: Make changes in a split view with synchronized scrolling. Find and replace text, paste images, and recover local drafts.
-- **Share**: Right-click to copy with formatting, copy plain text, or export one long PNG. Export to Word or HTML, or print to PDF. Word exports embed Mermaid diagrams as images, and MDView can import `.docx` files as Markdown.
+When something needs changing, put the source and preview side by side. When all a colleague needs is a table, right-click to copy it with formatting or save it as a single PNG. For the full document, export to Word or HTML, or print to PDF. Word exports include Mermaid diagrams, and you can turn an incoming Word file into Markdown without uploading it.
 
 <a id="install"></a>
 
