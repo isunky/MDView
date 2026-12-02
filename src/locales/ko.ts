@@ -89,6 +89,7 @@ export const korean: Translation = {
   openExportFile: '내보낸 파일 열기',
   openExportFolder: '저장된 폴더 열기',
   checkForUpdates: '업데이트 확인',
+  downloadDesktop: '데스크톱 앱 다운로드',
   updateUnavailable: '업데이트 기능은 Windows 데스크톱 앱에서만 사용할 수 있습니다.',
   updateTitle: '소프트웨어 업데이트',
   updateSubtitle: '새로운 MDView 버전을 사용할 수 있습니다.',

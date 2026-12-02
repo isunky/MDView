@@ -9,7 +9,7 @@ export function useAppMenu() {
 
   useLayoutEffect(() => {
     if (!activeMenu || !pendingFocus.current) return
-    const items = menuBarRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')
+    const items = menuBarRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')
     const item = pendingFocus.current === 'last' ? items?.[items.length - 1] : items?.[0]
     pendingFocus.current = null
     item?.focus()
@@ -58,7 +58,7 @@ export function useAppMenu() {
     if (menuId && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault()
       if (activeMenu === menuId) {
-        const items = menuBarRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')
+        const items = menuBarRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')
         const item = event.key === 'ArrowUp' ? items?.[items.length - 1] : items?.[0]
         item?.focus()
       } else {
@@ -79,10 +79,10 @@ export function useAppMenu() {
       return
     }
     if (!target.closest('[role="menu"]')) return
-    const items = Array.from(menuBarRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [])
+    const items = Array.from(menuBarRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])
     if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
       event.preventDefault()
-      const current = items.indexOf(target as HTMLButtonElement)
+      const current = items.indexOf(target.closest<HTMLElement>('[role="menuitem"]') ?? target)
       const index = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
         : (current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
       items[index]?.focus()

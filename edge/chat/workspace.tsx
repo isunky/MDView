@@ -42,5 +42,5 @@ function ShareActions({content,title,exportHtml,exportPdf,busy}:{
 bootstrapReadingTheme(loadReadingPreferences,(p,theme)=>resolveEffectiveReadingTheme(p.themeMode,theme))
 export default function ChatWorkspace({initial}:{initial:{title:string;content:string}}){
   return <App initialDocument={initial} fileAccess={access} appUpdateClient={unsupportedAppUpdateClient}
-    supportsAppUpdates={false} renderShareActions={props=><ShareActions {...props}/>}/>
+    supportsAppUpdates={false} showDesktopDownload renderShareActions={props=><ShareActions {...props}/>}/>
 }

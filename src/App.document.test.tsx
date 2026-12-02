@@ -21,6 +21,31 @@ describe('App', () => {
     setNavigatorPlatform('Win32')
   })
 
+  it.each([true, false])('offers desktop downloads only when enabled (%s)', async (enabled) => {
+    const user = userEvent.setup()
+    renderWelcomeApp({ fileAccess: createFileAccess(), showDesktopDownload: enabled })
+    const name = 'Download Desktop App'
+    const url = 'https://github.com/isunky/MDView/releases'
+    if (enabled) {
+      const link = screen.getByRole('link', { name })
+      expect(link).toHaveAttribute('href', url)
+      expect(link).toHaveAttribute('target', '_blank')
+    } else {
+      expect(screen.queryByRole('link', { name })).not.toBeInTheDocument()
+    }
+    await user.click(screen.getByRole('button', { name: 'Create new markdown file' }))
+    await user.click(screen.getByRole('button', { name: 'App' }))
+    const menuItem = screen.queryByRole('menuitem', { name })
+    if (enabled) {
+      expect(menuItem).toHaveAttribute('href', url)
+      await user.keyboard('{Home}')
+      for (let i = 0; i < 7 && document.activeElement !== menuItem; i++) await user.keyboard('{ArrowDown}')
+      expect(menuItem).toHaveFocus()
+    } else {
+      expect(menuItem).not.toBeInTheDocument()
+    }
+  })
+
   it.each(['saved', 'canceled', 'failed'] as const)('continues opening only when Save and continue is %s', async (outcome) => {
     const user = userEvent.setup()
     const access = createFileAccess({

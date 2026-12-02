@@ -17,6 +17,7 @@ createRoot(document.getElementById('root')!).render(
       appUpdateClient={unsupportedAppUpdateClient}
       fileAccess={edgeFileAccess}
       supportsAppUpdates={false}
+      showDesktopDownload
     />
   </StrictMode>,
 )

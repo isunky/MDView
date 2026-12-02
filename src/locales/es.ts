@@ -89,6 +89,7 @@ export const spanish: Translation = {
   openExportFile: 'Abrir archivo exportado',
   openExportFolder: 'Abrir carpeta de destino',
   checkForUpdates: 'Buscar actualizaciones',
+  downloadDesktop: 'Descargar la app de escritorio',
   updateUnavailable: 'Las actualizaciones solo están disponibles en la aplicación de escritorio para Windows.',
   updateTitle: 'Actualización de software',
   updateSubtitle: 'Hay una nueva versión de MDView disponible.',
