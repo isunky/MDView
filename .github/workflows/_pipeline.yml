@@ -11,11 +11,6 @@ on:
         description: Build Windows and macOS installers
         required: true
         type: boolean
-      sign_windows_artifacts:
-        description: Submit release Windows artifacts to SignPath for Authenticode signing
-        required: false
-        default: false
-        type: boolean
       sign_updater_artifacts:
         description: Create Tauri updater signatures for the Windows MSI
         required: false
@@ -27,15 +22,12 @@ on:
         default: 7
         type: number
     secrets:
-      SIGNPATH_API_TOKEN:
-        required: false
       TAURI_SIGNING_PRIVATE_KEY:
         required: false
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
         required: false
 
 permissions:
-  actions: read
   contents: read
 
 jobs:
@@ -96,13 +88,6 @@ jobs:
     timeout-minutes: 90
     env:
       CARGO_REGISTRIES_CRATES_IO_PROTOCOL: sparse
-      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
-      SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-      SIGNPATH_PROJECT_SLUG: mdview
-      SIGNPATH_SIGNING_POLICY_SLUG: release-signing
-      SIGNPATH_ARTIFACT_CONFIGURATION_SLUG: windows-release
-      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
     steps:
       - name: Checkout
@@ -128,23 +113,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Validate release signing configuration
-        if: ${{ inputs.sign_windows_artifacts }}
-        shell: pwsh
-        run: |
-          $required = @(
-            'SIGNPATH_API_TOKEN',
-            'SIGNPATH_ORGANIZATION_ID'
-          )
-
-          $missing = $required | Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) }
-          if ($missing) {
-            throw "Release signing is enabled, but these GitHub configuration values are missing: $($missing -join ', ')."
-          }
 
       - name: Validate updater signing configuration
         if: ${{ inputs.sign_updater_artifacts }}
         shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           $required = @(
             'TAURI_SIGNING_PRIVATE_KEY',
@@ -156,12 +131,6 @@ jobs:
             throw "Updater signing is enabled, but these GitHub secrets are missing: $($missing -join ', ')."
           }
 
-      - name: Read package version
-        id: package-version
-        shell: pwsh
-        run: |
-          $version = node -p "require('./package.json').version"
-          "value=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
 
       - name: Clean previous Windows bundle outputs
         shell: pwsh
@@ -173,76 +142,13 @@ jobs:
         shell: pwsh
         run: npm run tauri -- build --bundles msi --ci
 
-      - name: Stage unsigned Windows artifacts for SignPath
-        if: ${{ inputs.sign_windows_artifacts }}
-        shell: pwsh
-        run: |
-          $stagingPath = Join-Path $env:RUNNER_TEMP 'mdview-signpath-input'
-          Remove-Item -LiteralPath $stagingPath -Recurse -Force -ErrorAction SilentlyContinue
-          New-Item -ItemType Directory -Path $stagingPath | Out-Null
-
-          $msiFiles = @(Get-ChildItem -Path src-tauri\target\release\bundle\msi -Filter '*_en-US.msi' -File)
-          $exe = Get-Item -LiteralPath src-tauri\target\release\MDView.exe
-          if ($msiFiles.Count -ne 1 -or -not $exe) {
-            throw 'Expected one en-US MSI plus MDView.exe.'
-          }
-
-          $msiFiles | Copy-Item -Destination $stagingPath
-          Copy-Item -LiteralPath $exe.FullName -Destination (Join-Path $stagingPath $exe.Name)
-
-      - name: Upload unsigned Windows artifacts
-        if: ${{ inputs.sign_windows_artifacts }}
-        id: upload-signpath-input
-        uses: actions/upload-artifact@v6
-        with:
-          name: mdview-signpath-input-${{ github.run_id }}
-          path: ${{ runner.temp }}/mdview-signpath-input
-          if-no-files-found: error
-          retention-days: 1
-
-      - name: Submit Windows artifacts to SignPath
-        if: ${{ inputs.sign_windows_artifacts }}
-        uses: signpath/github-action-submit-signing-request@v2
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: mdview
-          signing-policy-slug: release-signing
-          artifact-configuration-slug: windows-release
-          github-artifact-id: ${{ steps.upload-signpath-input.outputs.artifact-id }}
-          wait-for-completion: true
-          wait-for-completion-timeout-in-seconds: 4800
-          output-artifact-directory: ${{ runner.temp }}/mdview-signpath-output
-          parameters: |
-            version: ${{ toJSON(steps.package-version.outputs.value) }}
-
-      - name: Install and verify signed Windows artifacts
-        if: ${{ inputs.sign_windows_artifacts }}
-        shell: pwsh
-        run: |
-          $signedRoot = Join-Path $env:RUNNER_TEMP 'mdview-signpath-output'
-          $signedMsiFiles = @(Get-ChildItem -Path $signedRoot -Recurse -Filter '*.msi' -File)
-          $signedExe = Get-ChildItem -Path $signedRoot -Recurse -Filter 'MDView.exe' -File | Select-Object -First 1
-          if ($signedMsiFiles.Count -ne 1 -or -not $signedExe) {
-            throw 'SignPath did not return the en-US MSI and signed MDView.exe.'
-          }
-
-          foreach ($artifact in @($signedMsiFiles) + @($signedExe)) {
-            $signature = Get-AuthenticodeSignature -FilePath $artifact.FullName
-            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'SignPath Foundation') {
-              throw "Invalid SignPath signature on $($artifact.Name): $($signature.Status) $($signature.SignerCertificate.Subject)"
-            }
-          }
-
-          $msiOutput = Join-Path $PWD 'src-tauri\target\release\bundle\msi'
-          $signedMsiFiles | ForEach-Object {
-            Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $msiOutput $_.Name) -Force
-          }
-          Copy-Item -LiteralPath $signedExe.FullName -Destination 'src-tauri\target\release\MDView.exe' -Force
 
       - name: Create updater signature
         if: ${{ inputs.sign_updater_artifacts }}
         shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           $msi = Get-ChildItem -Path src-tauri\target\release\bundle\msi -Filter '*_en-US.msi' -File | Select-Object -First 1
           if (-not $msi) {
@@ -252,7 +158,7 @@ jobs:
           Remove-Item -LiteralPath $signaturePath -Force -ErrorAction SilentlyContinue
           npm run tauri -- signer sign $msi.FullName
           if (-not (Test-Path -LiteralPath $signaturePath) -or [string]::IsNullOrWhiteSpace((Get-Content -LiteralPath $signaturePath -Raw))) {
-            throw 'Tauri updater signature was not created for the signed MSI.'
+            throw 'Tauri updater signature was not created for the MSI.'
           }
 
       - name: Build portable ZIP
