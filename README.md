@@ -2,7 +2,7 @@
   <img src="src/assets/app-icon.png" alt="MDView logo" width="96" height="96" />
   <h1>MDView</h1>
   <p><strong>面向 AI 场景的轻量 Markdown 阅读器。</strong><br />A lightweight Markdown reader for AI workflows.</p>
-  <p>美观易读 · 打开轻快 · 免费无广告<br />Clean layout · Opens quickly · Free and ad-free</p>
+  <p>打开轻快 · 排版清爽 · 本地读写 · 免费无广告<br />Quick to open · Easy to read · Local files · Free and ad-free</p>
   <p>
     <a href="https://github.com/isunky/MDView/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/isunky/MDView?style=flat-square&color=0f8f83" /></a>
     <a href="LICENSE"><img alt="GPL-3.0 license" src="https://img.shields.io/github/license/isunky/MDView?style=flat-square" /></a>
@@ -32,30 +32,32 @@
     </td>
     <td width="50%" align="center">
       <a href="docs/assets/screenshots/main.png"><img src="docs/assets/screenshots/main.png" alt="MDView 欢迎页与最近文件 / Welcome screen and recent files" width="100%" /></a>
-      <br /><sub>欢迎页 / Welcome screen</sub>
+      <br /><sub>欢迎页与最近文件 / Welcome screen and recent files</sub>
     </td>
   </tr>
 </table>
 
 ## 中文
 
-AI 起草了一份方案，手头还有几份资料要对照。用 MDView 打开 Markdown，不用先转成 Word，就能坐下来把内容读一遍，看看哪些地方还需要斟酌。
+AI 给了一份方案，里面有长表格、流程图和几段代码。用 MDView 打开 `.md` 文件，不必注册，也不用先转成 Word。它把 Markdown 排成一份好读的文档，需要改时，再切到源码或分屏。
 
-- **长文慢慢读**：用目录找章节，点一下就能在原处看脚注。图表和公式跟着正文一起显示；一时没读完，下次还能接着读。
-- **边核对，边修改**：原文和预览并排显示，两边可同步滚动。改完一句，不用切换窗口就能看到效果。
-- **只发对方需要的部分**：选中一段结论或一张表，右键可以带格式复制、复制纯文本，或存成一张 PNG 长图。
+- **长文读到哪，下次就从哪接着读。** 目录随正文滚动高亮，脚注可以就地展开。字号、行距和正文宽度都能调整，桌面版也可以选用系统字体。
+- **技术资料不用拆开看。** Mermaid 图表、LaTeX 公式和带语法高亮的代码块直接显示，识别到的十六进制颜色值旁也会显示色块。查资料时，桌面版可以把窗口置顶，边看边做。
+- **一边核对，一边改。** 分屏把源码和预览放在一起，可同步滚动。整理表格时，按 `Tab` 可以跳到下一格，在最后一格继续按就能添一行。桌面版会提醒外部文件变更，未保存的内容也有本地草稿可恢复。
+- **分享一小段，不必发整份文件。** 选中结论或表格，右键就能带格式复制、复制纯文本，或导出成一张 PNG 长图。
 
-如果同事还要接着改整份方案，就导出 Word：正文仍可编辑，Mermaid 图表也会随文保留。定稿可以发成独立 HTML，或打印成 PDF；收到的 Word 文件也能在本地导入为 Markdown 草稿。
+同事要接着改整份方案，就导出排版整洁的 Word：正文可编辑，已渲染的 Mermaid 图表随文保留。定稿可以另存为独立 HTML，或打印成 PDF。收到 Word 文件时，桌面版也能把 `.docx` 转成 Markdown 草稿，不改动原文件。首次准备转换组件需要联网，之后可在本机转换。
 
 ## English
 
-You have an AI-generated draft and a few references to check. Open the Markdown file in MDView and read it as a document before deciding what needs to change. There's no need to convert it first.
+An AI-generated draft comes back with a long table, a flowchart, and a few code snippets. Open the `.md` file in MDView and read it as a document, with no account or conversion needed. Switch to source or split view when something needs changing.
 
-- **Find your place and keep it.** Jump through the outline, read footnotes in place, and see diagrams and formulas alongside the text. Reopen the file and pick up where you left off.
-- **Edit as you review.** Keep the source and preview side by side with synchronized scrolling, and see how a change reads without switching windows.
-- **Send just what someone needs.** Right-click a selected passage or table to copy it with formatting, copy plain text, or save it as one long PNG.
+- **Pick up where you left off.** The outline follows the active section, and footnotes open in place. Adjust text size, line spacing, and reading width, or choose a system font in the desktop app.
+- **Keep technical details in context.** Mermaid diagrams, LaTeX formulas, and highlighted code render alongside the text. Recognized hex colors get a swatch, and the desktop window can stay on top while you consult a reference.
+- **Edit as you review.** Keep source and preview side by side with synchronized scrolling. Press `Tab` to move between table cells or add a row at the end. The desktop app warns about external file changes and can recover an unsaved local draft.
+- **Share just the part that matters.** Right-click a selected passage or table to copy it with formatting, copy plain text, or export it as one long PNG.
 
-When a colleague needs to edit the whole draft, send a Word export: the text stays editable and Mermaid diagrams come along as images. For a finished copy, save standalone HTML or print to PDF. You can also import an incoming Word file as a Markdown draft on your own device.
+When a colleague needs to edit the whole draft, export a neatly formatted Word document with editable text and rendered Mermaid diagrams. For a finished copy, save standalone HTML or print to PDF. The desktop app can also turn an incoming `.docx` into a Markdown draft without modifying the original. The initial converter setup needs internet access; conversion runs locally after that.
 
 <a id="install"></a>
 
