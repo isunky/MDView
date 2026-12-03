@@ -1,0 +1,7 @@
+{
+  "name": "com.mdview.desktop",
+  "description": "Open Markdown drafts in MDView",
+  "path": "mdview.exe",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://ageogglpdkmagllaflcojopkbchcfckl/"]
+}

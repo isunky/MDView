@@ -19,6 +19,16 @@ export function mountWorkspace() {
       fileAccess={edgeFileAccess}
       supportsAppUpdates={false}
       showDesktopDownload
+      openInDesktop={async (content) => {
+        if (!await chrome.permissions.request({ permissions: ['nativeMessaging'] })) return
+        if (new TextEncoder().encode(JSON.stringify({ content })).length > 8 * 1024 * 1024) {
+          throw new Error('Document exceeds the desktop transfer limit.')
+        }
+        const reply = await chrome.runtime.sendNativeMessage('com.mdview.desktop', { content })
+        if (!reply || typeof reply !== 'object' || !('ok' in reply) || reply.ok !== true) {
+          throw new Error('Desktop handoff failed.')
+        }
+      }}
     />
   </StrictMode>,
   )

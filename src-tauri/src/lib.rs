@@ -1,4 +1,6 @@
 mod distribution;
+#[cfg(windows)]
+mod edge_bridge;
 mod docx_import;
 mod file_watcher;
 mod fs_utils;
@@ -45,6 +47,12 @@ use startup::collect_opened_files_from_args;
 use system_fonts::list_system_font_families;
 
 struct OpenedFiles(Mutex<Vec<PathBuf>>);
+struct EdgeDraft(Mutex<Option<String>>);
+
+#[tauri::command]
+fn take_edge_draft(draft: State<'_, EdgeDraft>) -> Option<String> {
+    draft.0.lock().ok()?.take()
+}
 
 #[derive(Default)]
 struct ExportedFiles(Mutex<HashSet<PathBuf>>);
@@ -610,10 +618,19 @@ fn open_export_result(app: AppHandle, exported: State<'_, ExportedFiles>, path: 
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(windows)]
+    if edge_bridge::handle_native_host() {
+        return;
+    }
+    #[cfg(windows)]
+    let edge_draft = edge_bridge::read_startup_draft();
+    #[cfg(not(windows))]
+    let edge_draft = None;
     let startup_files = collect_opened_files_from_args();
     let startup_files_for_policy = startup_files.clone();
     let builder = tauri::Builder::default()
         .manage(OpenedFiles(Mutex::new(startup_files)))
+        .manage(EdgeDraft(Mutex::new(edge_draft)))
         .manage(ExportedFiles::default())
         .manage(DocxImportRegistry::default())
         .manage(FileWatcherRegistry::default())
@@ -648,7 +665,8 @@ pub fn run() {
             write_image_asset,
             reveal_file_in_folder,
             list_system_font_families,
-            get_app_distribution
+            get_app_distribution,
+            take_edge_draft
         ])
         .setup(move |app| {
             let policy = FileAccessPolicy::load(app.handle());

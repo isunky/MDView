@@ -1,0 +1,10 @@
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="EdgeNativeHost" Guid="a30fd545-8b79-4fc9-8766-e59157b37010">
+        <File Id="EdgeNativeHostManifest" Source="$(sys.SOURCEFILEDIR)edge-native-host.json" KeyPath="yes" />
+        <RegistryValue Root="HKLM" Key="Software\Microsoft\Edge\NativeMessagingHosts\com.mdview.desktop" Type="string" Value="[#EdgeNativeHostManifest]" />
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+</Wix>

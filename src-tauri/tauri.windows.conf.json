@@ -31,7 +31,8 @@
         },
         "fragmentPaths": [
           "windows/file-associations.wxs",
-          "windows/file-association-ui.wxs"
+          "windows/file-association-ui.wxs",
+          "windows/edge-native-host.wxs"
         ],
         "componentRefs": []
       }

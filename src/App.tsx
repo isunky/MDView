@@ -81,6 +81,7 @@ type AppProps = {
   initialLanguage?: AppLanguage
   supportsAppUpdates?: boolean
   showDesktopDownload?: boolean
+  openInDesktop?: (content: string) => Promise<void>
   windowFrame?: AppWindowFrame
 }
 
@@ -98,6 +99,7 @@ function AppWorkspace({
   onLanguageSelect,
   supportsAppUpdates = true,
   showDesktopDownload = false,
+  openInDesktop,
   windowFrame = nativeWindowFrame,
 }: AppWorkspaceProps) {
   const [viewMode, setViewMode] = useState<ViewMode>('preview')
@@ -547,6 +549,11 @@ function AppWorkspace({
         saveTitle={saveTitle}
         supportsAppUpdates={supportsAppUpdates && distribution !== 'windows-packaged'}
         showDesktopDownload={showDesktopDownload}
+        onOpenInDesktop={openInDesktop && (() => {
+          void openInDesktop(markdownDocument.content).catch(() => {
+            showAppToast(language === 'zh' ? '无法在桌面打开，请确认已安装支持此功能的 Windows MSI 版。' : 'Could not open in MDView. Check that the Windows MSI version is installed.')
+          })
+        })}
         t={t}
         updateActionTitle={updateActionTitle}
         updatePhase={updatePhase}

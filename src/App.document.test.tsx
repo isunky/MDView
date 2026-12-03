@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { StrictMode } from 'react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -75,6 +76,27 @@ describe('App', () => {
         expect(screen.getByRole('alert')).toHaveTextContent('Disk is full')
       }
     }
+  })
+
+  it('opens an Edge handoff as a new unsaved draft even with Strict Mode enabled', async () => {
+    const readStartupMarkdownFile = vi.fn(async () => ({ path: null, content: '# From Edge' }))
+    render(<StrictMode><App fileAccess={{ ...createFileAccess(), readStartupMarkdownFile }} initialLanguage="en" /></StrictMode>)
+
+    expect(await screen.findByRole('heading', { name: 'From Edge' })).toBeInTheDocument()
+    expect(screen.getByText('Edge.md')).toBeInTheDocument()
+    expect(readStartupMarkdownFile).toHaveBeenCalledTimes(1)
+    expect(getStoredRecentFiles()).toEqual([])
+  })
+
+  it('hands off the current unsaved editor contents when requested', async () => {
+    const user = userEvent.setup()
+    const openInDesktop = vi.fn(async (_content: string) => undefined)
+    renderWelcomeApp({ fileAccess: createFileAccess(), openInDesktop })
+    await user.click(screen.getByRole('button', { name: 'Create new markdown file' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Markdown source' }), { target: { value: '# Unsaved in Edge' } })
+    await openFileMenu(user)
+    await user.click(screen.getByRole('menuitem', { name: 'Open in desktop app' }))
+    expect(openInDesktop).toHaveBeenCalledWith('# Unsaved in Edge')
   })
 
   it('loads a markdown file passed by the desktop shell at startup', async () => {

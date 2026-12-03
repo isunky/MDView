@@ -10,6 +10,7 @@ interface ChromeApi {
     }
   }
   runtime: {
+    sendNativeMessage(host: string, message: { content: string }): Promise<unknown>
     sendMessage(message: { type: 'read-web-import'; id: string }): Promise<unknown>
     onMessage: {
       addListener(listener: (
@@ -23,7 +24,7 @@ interface ChromeApi {
   }
   tabs: { create(properties: { url: string }): Promise<unknown> }
   permissions: {
-    request(permissions: { origins: string[] }): Promise<boolean>
+    request(permissions: { origins?: string[]; permissions?: string[] }): Promise<boolean>
   }
   scripting: {
     executeScript(details: {

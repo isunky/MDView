@@ -17,6 +17,7 @@
     "contextMenus",
     "tabs"
   ],
+  "optional_permissions": ["nativeMessaging"],
   "optional_host_permissions": [
     "file:///*"
   ],

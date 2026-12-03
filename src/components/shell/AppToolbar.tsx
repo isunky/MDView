@@ -22,7 +22,7 @@ export function AppToolbar({
   showDesktopDownload,
   updateActionTitle, viewMode, newTitle, openTitle, saveTitle, saveAsTitle,
   windowFrame,
-  onAbout, onShortcuts, onCheckUpdates, onClearRecent, onExportDocx, onExportHtml, onExportPdf, onImportDocx,
+  onAbout, onShortcuts, onCheckUpdates, onClearRecent, onExportDocx, onExportHtml, onExportPdf, onImportDocx, onOpenInDesktop,
   onLanguage, onNew, onOpen, onOpenRecent, onOpenReadingSettings, onReveal,
   onSave, onSaveAs, onToggleMenu, onViewMode, onMenuKeyDown, onFind, findTitle, isFindOpen,
   onWindowPinError,
@@ -59,6 +59,7 @@ export function AppToolbar({
   onAbout: () => void
   onShortcuts?: () => void
   onCheckUpdates: () => void
+  onOpenInDesktop?: () => void
   onClearRecent: () => void
   onExportDocx: () => void
   onExportHtml: () => void
@@ -113,6 +114,7 @@ export function AppToolbar({
           <FolderOpen aria-hidden="true" /><span>{t.fileMenu}</span><ChevronDown aria-hidden="true" />
         </button>
         {activeMenu === 'file' ? <div className="action-menu-panel" id="file-menu-panel" role="menu" aria-labelledby="file-menu-trigger">
+          {onOpenInDesktop ? <button type="button" className="action-menu-item" role="menuitem" onClick={onOpenInDesktop} disabled={isWelcomeVisible}><Download aria-hidden="true" /><span>{{ zh: '在桌面版打开', 'zh-TW': '在桌面版開啟', en: 'Open in desktop app', ja: 'デスクトップアプリで開く', ko: '데스크톱 앱에서 열기', es: 'Abrir en la aplicación de escritorio' }[language]}</span></button> : null}
           <button type="button" className="action-menu-item" aria-label={t.createNew} onClick={onNew} title={shortcuts.isEnabled('new') ? newTitle : t.createNew} role="menuitem"><FilePlus2 aria-hidden="true" /><span>{t.createNew}</span>{shortcuts.isEnabled('new') ? <kbd aria-hidden="true">{formatShortcut({ key: 'n' })}</kbd> : null}</button>
           <button type="button" className="action-menu-item" aria-label={t.openMarkdownFile} onClick={onOpen} disabled={!nativeFilesEnabled} title={nativeFileTitle ?? (shortcuts.isEnabled('open') ? openTitle : t.openMarkdownFile)} role="menuitem"><FolderOpen aria-hidden="true" /><span>{t.openMarkdownFile}</span>{shortcuts.isEnabled('open') ? <kbd aria-hidden="true">{formatShortcut({ key: 'o' })}</kbd> : null}</button>
           {onImportDocx ? <button type="button" className="action-menu-item" onClick={onImportDocx} disabled={!nativeFilesEnabled} title={nativeFileTitle} role="menuitem"><FileInput aria-hidden="true" />{t.importDocx}</button> : null}

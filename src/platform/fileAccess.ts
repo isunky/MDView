@@ -89,7 +89,7 @@ export type FileAccess = {
   readLocalImageFile: (path: string) => Promise<LocalImageFile>
   readRemoteImageFile?: (url: string) => Promise<LocalImageFile>
   writeImageAsset: (documentPath: string, image: ImageAssetWriteRequest) => Promise<WrittenImageAsset>
-  readStartupMarkdownFile: () => Promise<OpenedMarkdownFile | null>
+  readStartupMarkdownFile: () => Promise<OpenedMarkdownFile | { path: null; content: string } | null>
   listenForOpenedFiles: (callback: (file: OpenedMarkdownFile) => void) => Promise<UnlistenFn | null>
   docxImport?: DocxImportAccess
 }
@@ -246,7 +246,9 @@ export const tauriFileAccess: FileAccess = {
 
     const paths = await invoke<string[]>('take_opened_files')
     const path = paths.at(0)
-    return path ? invoke<OpenedMarkdownFile>('open_markdown_file_at_path', { path }) : null
+    if (path) return invoke<OpenedMarkdownFile>('open_markdown_file_at_path', { path })
+    const draft = await invoke<string | null>('take_edge_draft')
+    return draft === null ? null : { path: null, content: draft }
   },
 
   async listenForOpenedFiles(callback) {

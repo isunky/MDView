@@ -74,6 +74,10 @@ export function useDocumentController({
   const [documentSessionId, setDocumentSessionId] = useState(createDocumentDraftId)
   const sessionIdRef = useRef(documentSessionId)
   const backupFailureNotifiedRef = useRef(false)
+  const startupReadRef = useRef<{
+    source: FileAccess
+    result: ReturnType<FileAccess['readStartupMarkdownFile']>
+  } | null>(null)
 
   useLayoutEffect(() => {
     documentRef.current = markdownDocument
@@ -158,10 +162,20 @@ export function useDocumentController({
 
     async function initialize() {
       try {
-        const startupFile = await fileAccess.readStartupMarkdownFile()
+        if (startupReadRef.current?.source !== fileAccess) {
+          startupReadRef.current = { source: fileAccess, result: fileAccess.readStartupMarkdownFile() }
+        }
+        const startupFile = await startupReadRef.current.result
         if (!disposed && startupFile) {
+          startupReadRef.current.result = Promise.resolve(null)
           // A file explicitly passed by the operating system takes priority over an older draft.
-          loadFile(startupFile)
+          if (startupFile.path === null) {
+            startDraftSession()
+            setMarkdownDocument(createImportedDocument(startupFile.content, 'Edge.md'))
+            setIsWelcomeVisible(false)
+          } else {
+            loadFile(startupFile)
+          }
           setPendingDraft(null)
         }
       } finally {
@@ -187,7 +201,7 @@ export function useDocumentController({
       disposed = true
       unlisten?.()
     }
-  }, [canDiscardUnsavedChanges, fileAccess, loadFile])
+  }, [canDiscardUnsavedChanges, fileAccess, loadFile, startDraftSession])
 
   const checkCurrentFile = useCallback(async () => {
     const current = documentRef.current
