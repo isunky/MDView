@@ -90,7 +90,7 @@ describe('App', () => {
 
   it('hands off the current unsaved editor contents when requested', async () => {
     const user = userEvent.setup()
-    const openInDesktop = vi.fn(async (_content: string) => undefined)
+    const openInDesktop = vi.fn<(content: string) => Promise<void>>(async () => undefined)
     renderWelcomeApp({ fileAccess: createFileAccess(), openInDesktop })
     await user.click(screen.getByRole('button', { name: 'Create new markdown file' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Markdown source' }), { target: { value: '# Unsaved in Edge' } })
