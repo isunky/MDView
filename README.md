@@ -103,10 +103,11 @@ An AI tool has written the first draft. Now you need to read it, check the detai
 
 ## 下载与安装 / Installation
 
-从 [GitHub Releases](https://github.com/isunky/MDView/releases/latest) 下载。上文描述主分支功能，安装包以发布说明为准。 / Check the release notes for features available in your build.
+MSI、ZIP 和 DMG 安装包可从 [GitHub Releases](https://github.com/isunky/MDView/releases/latest) 获取。上文描述主分支功能，安装包以发布说明为准。 / Check the release notes for features available in your build.
 
 | 平台 / Platform | 安装方式 / Installation |
 | --- | --- |
+| Windows | **[从 Microsoft Store 下载 / Get it from Microsoft Store](https://apps.microsoft.com/detail/9PGXH0KGHRP0)** |
 | Windows | **MSI**：可关联 Markdown 文件，支持应用内更新 / File associations and in-app updates |
 | Windows 绿色版 / Portable | **ZIP**：解压后运行 / Extract and run |
 | macOS | **[推荐在本机编译 / Build locally](#macos-build)**：发布包未经 Apple 公证，可能被系统拦截 / Published DMG is not Apple-notarized |
