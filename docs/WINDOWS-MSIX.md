@@ -13,7 +13,18 @@ The Product ID GUID is not either of these values. Do not substitute it for the 
 
 ## GitHub Actions
 
-Add both values as repository **Actions variables**. They are package metadata, not secrets. Release and manually triggered installer workflows create the `mdview-windows-msix-store-submission` artifact when both variables are present. If either is missing, CI skips MSIX and continues building the MSI and portable ZIP.
+Set the two package identity values above as repository **Actions variables**. Run **Actions → Microsoft Store → Run workflow** on the branch or tag containing the desired app version. The workflow produces the unsigned `mdview-windows-msix-store-submission` artifact. Leave **Submit the MSIX to Microsoft Store for certification** unchecked to build the package for manual upload, including the first submission.
+
+After the first publication is live, enable the submit option to send a newer package to Partner Center for certification. The update uses Store ID `9PGXH0KGHRP0`. Associate a Microsoft Entra application with the Partner Center account, assign it the **Manager** role, and add these repository **Actions secrets**. See [Microsoft's setup instructions](https://learn.microsoft.com/windows/apps/publish/msstore-dev-cli/github-actions).
+
+| Secret | Value |
+| --- | --- |
+| `AZURE_AD_TENANT_ID` | Microsoft Entra directory (tenant) ID |
+| `AZURE_AD_APPLICATION_CLIENT_ID` | Microsoft Entra application (client) ID |
+| `AZURE_AD_APPLICATION_SECRET` | Client secret value |
+| `SELLER_ID` | Partner Center seller ID |
+
+The existing Release and installer workflows can also produce the MSIX artifact when both package identity values are configured as repository **Actions variables**. These runs build the package for download from Actions.
 
 ## Local build
 
