@@ -19,6 +19,7 @@ export type AppUpdateProgress = {
 }
 
 export type AppUpdateClient = {
+  openDefaultApps?: () => Promise<void>
   getDistribution: () => Promise<AppDistribution>
   checkForUpdate: () => Promise<AppUpdateCandidate | null>
   cancelPendingUpdate?: () => Promise<void>
@@ -30,6 +31,7 @@ let pendingUpdate: Update | null = null
 let updateCheckRequestId = 0
 
 export const tauriAppUpdateClient: AppUpdateClient = {
+  openDefaultApps: () => invoke<void>('open_default_apps'),
   async getDistribution() {
     if (!isTauriRuntime()) {
       return 'unsupported'

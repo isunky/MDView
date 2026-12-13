@@ -1,4 +1,45 @@
 #[tauri::command]
+pub(crate) fn open_default_apps(app: tauri::AppHandle) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use tauri_plugin_opener::OpenerExt;
+
+        let settings = "ms-settings:defaultapps";
+        if let Some(id) = current_app_id() {
+            let encoded = url::form_urlencoded::byte_serialize(id.as_bytes()).collect::<String>();
+            let page = format!("{settings}?registeredAUMID={encoded}");
+            if app.opener().open_url(page, None::<&str>).is_ok() {
+                return Ok(());
+            }
+        }
+        app.opener()
+            .open_url(settings, None::<&str>)
+            .map_err(|error| error.to_string())
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = app;
+        Err("Default apps settings require Windows.".into())
+    }
+}
+
+#[cfg(windows)]
+fn current_app_id() -> Option<String> {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetCurrentApplicationUserModelId(length: *mut u32, id: *mut u16) -> i32;
+    }
+
+    let mut buffer = [0u16; 256];
+    let mut length = buffer.len() as u32;
+    // Windows counts the trailing null in the returned UTF-16 length.
+    if unsafe { GetCurrentApplicationUserModelId(&mut length, buffer.as_mut_ptr()) } != 0 {
+        return None;
+    }
+    String::from_utf16(buffer.get(..length.checked_sub(1)? as usize)?).ok()
+}
+
+#[tauri::command]
 pub(crate) fn get_app_distribution() -> &'static str {
     #[cfg(target_os = "windows")]
     {

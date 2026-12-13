@@ -6,9 +6,12 @@ import type { AppUpdatePhase } from '../../hooks/useAppUpdater'
 import type { ReadingPreferences } from '../../domain/readingPreferences'
 import { AboutDialog } from '../dialogs/AboutDialog'
 import { DraftRecoveryDialog } from '../dialogs/DraftRecoveryDialog'
-import { UpdateDialog } from '../dialogs/UpdateDialog'
 import { DocxImportDialog } from '../dialogs/DocxImportDialog'
 import type { DocxImportStatus } from '../../platform/fileAccess'
+
+const UpdateDialog = lazy(async () => ({
+  default: (await import('../dialogs/UpdateDialog')).UpdateDialog,
+}))
 
 const ReadingSettingsDialog = lazy(async () => ({
   default: (await import('../dialogs/ReadingSettingsDialog')).ReadingSettingsDialog,
@@ -55,7 +58,7 @@ export function AppDialogs({
     <DraftRecoveryDialog draft={pendingDraft} onDiscard={onDiscardDraft} onRestore={onRestoreDraft} t={t} />
     <AboutDialog open={isAboutOpen} onClose={onCloseAbout} t={t} />
     {isReadingSettingsOpen ? <Suspense fallback={null}><ReadingSettingsDialog open preferences={readingPreferences} onClose={onCloseReadingSettings} onUpdate={onUpdateReadingPreferences} t={t} /></Suspense> : null}
-    <UpdateDialog distribution={distribution} errorMessage={updateErrorMessage} onCheckAgain={onCheckUpdates} onClose={onDismissUpdate} onInstall={onInstallUpdate} onOpenPortableDownload={onOpenPortableDownload} phase={updatePhase} progress={updateProgress} t={t} update={availableUpdate} />
+    {updatePhase !== 'idle' ? <Suspense fallback={null}><UpdateDialog distribution={distribution} errorMessage={updateErrorMessage} onCheckAgain={onCheckUpdates} onClose={onDismissUpdate} onInstall={onInstallUpdate} onOpenPortableDownload={onOpenPortableDownload} phase={updatePhase} progress={updateProgress} t={t} update={availableUpdate} /></Suspense> : null}
     <DocxImportDialog open={isDocxImportOpen} phase={docxImportPhase} status={docxImportStatus} t={t} onClose={onCloseDocxImport} onConvert={onConvertDocx} onInstall={onInstallDocx} onRefresh={onRefreshDocxImport} onSelectPython={onSelectDocxPython} onOpenPythonDownload={onOpenPythonDownload} />
   </>
 }

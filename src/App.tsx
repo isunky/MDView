@@ -497,6 +497,11 @@ function AppWorkspace({
     : t.nativeFileUnavailable
   const canRevealFiles = fileAccess.canRevealFile ?? fileAccess.supportsNativeFiles
   const updateActionTitle = distribution === 'unsupported' ? t.updateUnavailable : undefined
+  const openDefaultApps = distribution === 'windows-packaged' && appUpdateClient.openDefaultApps
+  const handleDefaultApps = openDefaultApps ? () => {
+    closeMenu()
+    void openDefaultApps().catch(() => showAppToast(t.defaultAppsFallback))
+  } : undefined
   const newTitle = withShortcutTitle(t.createNewLabel, { key: 'n' }, shortcutPlatform)
   const openTitle = withShortcutTitle(t.openLabel, { key: 'o' }, shortcutPlatform)
   const saveTitle = withShortcutTitle(t.saveLabel, { key: 's' }, shortcutPlatform)
@@ -548,6 +553,7 @@ function AppWorkspace({
         saveAsTitle={saveAsTitle}
         saveTitle={saveTitle}
         supportsAppUpdates={supportsAppUpdates && distribution !== 'windows-packaged'}
+        onDefaultApps={handleDefaultApps}
         showDesktopDownload={showDesktopDownload}
         onOpenInDesktop={openInDesktop && (() => {
           void openInDesktop(markdownDocument.content).catch(() => {

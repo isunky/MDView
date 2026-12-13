@@ -23,6 +23,7 @@
 
 | 版本 | 适合谁 | 怎么开始 |
 | --- | --- | --- |
+| Windows 微软商店版 | 希望由商店管理安装和更新 | 打开“应用” → “文件关联…”，分别为 `.md` 和 `.markdown` 选择 MDView。 |
 | Windows MSI 安装版 | 希望像普通软件一样安装，并使用文件关联和应用内更新 | 运行 MSI，按安装向导完成安装。可选择关联 `.md` 和 `.markdown` 文件。 |
 | Windows 绿色版 | 不想安装，希望解压后直接使用 | 下载 Portable ZIP，解压到一个文件夹，运行其中的 MDView。检查更新后需要自行下载新版 ZIP。 |
 | macOS | 在 Mac 上阅读和编辑 | 项目提供 Universal DMG，支持 Intel 和 Apple Silicon。由于发布包尚未完成 Apple Developer ID 签名与公证，推荐在自己的 Mac 上从源码构建；见 [README 中的 AI 辅助编译说明](../README.md#ai-build)。 |
@@ -358,7 +359,9 @@ macOS 和浏览器版本目前不提供同样的应用内安装更新流程，�
 
 ### 双击 Markdown 文件没有打开 MDView？
 
-确认使用的是 Windows 安装版，并在安装时启用了文件关联；也可以在文件的“打开方式”中选择 MDView。绿色版通常需要自行选择打开方式。Edge 扩展不是桌面文件关联程序。
+微软商店版安装后，Windows 会将 MDView 加入可选的打开方式。要让双击文件时默认使用 MDView，请打开“应用” → “文件关联…”。如果打开的是 Windows 默认应用列表，请搜索 MDView。分别点击 `.md` 和 `.markdown`，选择 MDView 并确认。也可以右键单击对应类型的文件，选择“打开方式” → “选择其他应用” → MDView → “始终”。
+
+MSI 版请确认安装时启用了文件关联。绿色版通常需要自行选择打开方式。Edge 扩展不是桌面文件关联程序。
 
 ### Windows 上安装完成后无法启动？
 

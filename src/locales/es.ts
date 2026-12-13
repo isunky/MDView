@@ -88,6 +88,8 @@ export const spanish: Translation = {
   openExportFolder: 'Abrir carpeta de destino',
   checkForUpdates: 'Buscar actualizaciones',
   downloadDesktop: 'Descargar la app de escritorio',
+  defaultApps: 'Asociaciones de archivos…',
+  defaultAppsFallback: 'Busca MDView en Configuración de Windows → Aplicaciones → Aplicaciones predeterminadas.',
   updateUnavailable: 'Las actualizaciones solo están disponibles en la aplicación de escritorio para Windows.',
   updateTitle: 'Actualización de software',
   updateSubtitle: 'Hay una nueva versión de MDView disponible.',

@@ -1,4 +1,4 @@
-import { BookOpen, Check, ChevronDown, Download, Eye, FileInput, FilePlus2, FolderOpen, FolderSearch, EyeOff, X, PencilLine, Save, Search, Settings, SlidersHorizontal, SplitSquareHorizontal } from 'lucide-react'
+import { BookOpen, Check, ChevronDown, Download, Eye, FileInput, FilePlus2, FileSymlink, FolderOpen, FolderSearch, EyeOff, X, PencilLine, Save, Search, Settings, SlidersHorizontal, SplitSquareHorizontal } from 'lucide-react'
 import type { KeyboardEvent, MouseEvent, RefObject } from 'react'
 import type { RecentFile } from '../../domain/recentFiles'
 import type { AppMenuId } from '../../hooks/useAppMenu'
@@ -18,7 +18,7 @@ type ViewMode = 'preview' | 'edit' | 'split'
 export function AppToolbar({
   isExporting = false, saveStateLabel, hasUnsavedChanges, failedRecentPaths = [], recentFilesHidden = false, onToggleRecentVisibility, onRemoveRecent, onLocateRecent,
   activeMenu, canRevealFiles, documentPath, documentTitle, isSaving, isWelcomeVisible,
-  language, menuBarRef, nativeFileTitle, recentFiles, supportsAppUpdates, t, updatePhase,
+  language, menuBarRef, nativeFileTitle, recentFiles, supportsAppUpdates, onDefaultApps, t, updatePhase,
   showDesktopDownload,
   updateActionTitle, viewMode, newTitle, openTitle, saveTitle, saveAsTitle,
   windowFrame,
@@ -46,6 +46,7 @@ export function AppToolbar({
   nativeFileTitle?: string
   recentFiles: RecentFile[]
   supportsAppUpdates: boolean
+  onDefaultApps?: () => void
   showDesktopDownload?: boolean
   t: Translation
   updatePhase: AppUpdatePhase
@@ -161,6 +162,9 @@ export function AppToolbar({
           {showDesktopDownload ? <a className="action-menu-item" href={desktopReleasesUrl} target="_blank" rel="noopener noreferrer" role="menuitem">
             <Download aria-hidden="true" /><span>{t.downloadDesktop}</span>
           </a> : null}
+          {onDefaultApps ? <button type="button" className="action-menu-item" onClick={onDefaultApps} role="menuitem">
+            <FileSymlink aria-hidden="true" /><span>{t.defaultApps}</span>
+          </button> : null}
           {onShortcuts ? <button type="button" className="action-menu-item" onClick={onShortcuts} role="menuitem" aria-haspopup="dialog">{{ zh: '快捷键', 'zh-TW': '快捷鍵', en: 'Keyboard shortcuts', ja: 'キーボードショートカット', ko: '키보드 단축키', es: 'Atajos de teclado' }[language]}</button> : null}
           <button type="button" className="action-menu-item" onClick={onAbout} role="menuitem">{t.about}</button>
         </div> : null}

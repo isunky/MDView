@@ -666,6 +666,7 @@ pub fn run() {
             reveal_file_in_folder,
             list_system_font_families,
             get_app_distribution,
+            distribution::open_default_apps,
             take_edge_draft
         ])
         .setup(move |app| {

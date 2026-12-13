@@ -240,6 +240,8 @@ export const traditionalChinese: Translation = {
     openExportFolder: '開啟所在資料夾',
     checkForUpdates: '檢查更新',
     downloadDesktop: '下載桌面版',
+    defaultApps: '檔案關聯…',
+    defaultAppsFallback: '請在 Windows 設定 → 應用程式 → 預設應用程式中搜尋 MDView。',
     updateUnavailable: '自動更新目前僅支援 Windows 桌面應用。',
     updateTitle: '軟體更新',
     updateSubtitle: '發現 MDView 新版本。',
