@@ -265,7 +265,7 @@ describe('App', () => {
     await openAppMenu(user)
     await user.click(screen.getByRole('menuitem', { name: 'About' }))
 
-    const dialog = screen.getByRole('dialog', { name: 'About MDView' })
+    const dialog = await screen.findByRole('dialog', { name: 'About MDView' })
     expect(dialog).toBeInTheDocument()
     expect(screen.getByText(`Version ${appInfo.version}`)).toBeInTheDocument()
     expect(screen.getByText('Sunky')).toBeInTheDocument()
