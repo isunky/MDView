@@ -18,6 +18,7 @@ export function mountWorkspace() {
       appUpdateClient={unsupportedAppUpdateClient}
       fileAccess={edgeFileAccess}
       supportsAppUpdates={false}
+      reserveBrowserF11
       showDesktopDownload
       openInDesktop={async (content) => {
         if (!await chrome.permissions.request({ permissions: ['nativeMessaging'] })) return

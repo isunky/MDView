@@ -398,6 +398,8 @@ export const traditionalChinese: Translation = {
     unsaved: '未儲存',
     find: '查詢',
     readingMenu: '閱讀',
+    focusReading: '專注閱讀',
+    exitFocusReading: '退出專注閱讀',
     copyFormattedSuccess: '已複製排版內容',
     copyFormattedEmpty: '沒有可複製的內容。',
     copyFormattedFailed: '無法複製內容。',

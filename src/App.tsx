@@ -52,6 +52,7 @@ import { useReadingSession } from './hooks/useReadingSession'
 import { useReadingPreferences } from './hooks/useReadingPreferences'
 import { useTransientToast } from './hooks/useTransientToast'
 import { measureEditorRangeRects } from './domain/editorLinePositions'
+import { useFocusReading } from './hooks/useFocusReading'
 import { useSplitScrollSync } from './hooks/useSplitScrollSync'
 import { useDocumentExport } from './hooks/useDocumentExport'
 import { buildFormattedClipboardContent } from './domain/formattedClipboardContent'
@@ -82,6 +83,7 @@ type AppProps = {
   initialLanguage?: AppLanguage
   supportsAppUpdates?: boolean
   showDesktopDownload?: boolean
+  reserveBrowserF11?: boolean
   openInDesktop?: (content: string) => Promise<void>
   windowFrame?: AppWindowFrame
 }
@@ -100,6 +102,7 @@ function AppWorkspace({
   onLanguageSelect,
   supportsAppUpdates = true,
   showDesktopDownload = false,
+  reserveBrowserF11 = false,
   openInDesktop,
   windowFrame = nativeWindowFrame,
 }: AppWorkspaceProps) {
@@ -500,6 +503,10 @@ function AppWorkspace({
     await installUpdate()
   }
 
+  const { active: isFocusReading, toggle: toggleFocusReading, progressRef } = useFocusReading(
+    previewPanelRef, !isWelcomeVisible && viewMode === 'preview' ? documentSessionId : null,
+    !reserveBrowserF11, closeMenu,
+  )
   const isOutlineVisible = viewMode === 'preview' && isOutlineOpen
   const workspaceClasses = [
     'workspace',
@@ -536,10 +543,15 @@ function AppWorkspace({
   return (
     <main
       className={`app-shell view-${viewMode} ${isWelcomeVisible ? 'welcome-open' : ''}`}
+      data-focus-reading={isFocusReading || undefined}
       data-mdview-color-theme={effectiveTheme}
       lang={getLanguageLocale(language)}
     >
+      {isFocusReading && <div className="reading-progress" aria-hidden="true" ref={progressRef} />}
       <AppToolbar
+        focusReading={isFocusReading}
+        onFocusReading={viewMode === 'preview' && !isWelcomeVisible ? toggleFocusReading : undefined}
+        enableFocusShortcut={!reserveBrowserF11}
         activeMenu={activeMenu}
         isExporting={isExporting}
         saveStateLabel={isSaving ? t.saving : !markdownDocument.path ? t.notSavedToFile : markdownDocument.isDirty ? t.unsaved : t.saved}

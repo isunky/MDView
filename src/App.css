@@ -7,6 +7,58 @@
   background: var(--app-bg);
 }
 
+.app-shell[data-focus-reading] .workspace {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-focus-reading] :is(.outline-panel, .outline-resizer, .outline-reopen) {
+  display: none;
+}
+
+[data-focus-reading] .preview-panel {
+  background: var(--preview-paper);
+}
+
+[data-focus-reading] .preview-panel > .markdown-preview {
+  border-color: transparent;
+  box-shadow: none;
+  outline: none;
+}
+
+.app-shell[data-focus-reading] .topbar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 32;
+  transform: translateY(-100%);
+  box-shadow: none;
+}
+
+[data-focus-reading] .topbar::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 12px;
+}
+
+.app-shell[data-focus-reading] .topbar:is(:hover, :has(:focus-visible, [role="menu"])) {
+  transform: none;
+  box-shadow: var(--floating-shadow);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell[data-focus-reading] .topbar { transition: transform 160ms ease-out; }
+}
+
+.reading-progress {
+  position: fixed;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: left;
+  pointer-events: none;
+  z-index: 10;
+}
+
 .app-language-loading {
   height: 100dvh;
   display: grid;

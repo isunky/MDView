@@ -246,6 +246,8 @@ export const korean: Translation = {
   unsaved: '저장되지 않음',
   find: '찾기',
   readingMenu: '읽기',
+  focusReading: '집중 읽기',
+  exitFocusReading: '집중 읽기 종료',
   copyFormattedSuccess: '서식 있는 콘텐츠를 복사했습니다',
   copyFormattedEmpty: '복사할 내용이 없습니다.',
   copyFormattedFailed: '내용을 복사하지 못했습니다.',

@@ -1,4 +1,4 @@
-import { BookOpen, Check, ChevronDown, Download, Eye, FileInput, FilePlus2, FileSymlink, FolderOpen, FolderSearch, EyeOff, X, PencilLine, Save, Search, Settings, SlidersHorizontal, SplitSquareHorizontal } from 'lucide-react'
+import { Maximize, Minimize, BookOpen, Check, ChevronDown, Download, Eye, FileInput, FilePlus2, FileSymlink, FolderOpen, FolderSearch, EyeOff, X, PencilLine, Save, Search, Settings, SlidersHorizontal, SplitSquareHorizontal } from 'lucide-react'
 import type { KeyboardEvent, MouseEvent, RefObject } from 'react'
 import type { RecentFile } from '../../domain/recentFiles'
 import type { AppMenuId } from '../../hooks/useAppMenu'
@@ -16,6 +16,7 @@ import { desktopReleasesUrl } from '../../appInfo'
 type ViewMode = 'preview' | 'edit' | 'split'
 
 export function AppToolbar({
+  focusReading, onFocusReading, enableFocusShortcut,
   isExporting = false, saveStateLabel, hasUnsavedChanges, failedRecentPaths = [], recentFilesHidden = false, onToggleRecentVisibility, onRemoveRecent, onLocateRecent,
   activeMenu, canRevealFiles, documentPath, documentTitle, isSaving, isWelcomeVisible,
   language, menuBarRef, nativeFileTitle, recentFiles, supportsAppUpdates, onDefaultApps, t, updatePhase,
@@ -40,6 +41,9 @@ export function AppToolbar({
   documentPath: string | null
   documentTitle: string
   isSaving: boolean
+  focusReading?: boolean
+  enableFocusShortcut?: boolean
+  onFocusReading?: () => void
   isWelcomeVisible: boolean
   language: AppLanguage
   menuBarRef: RefObject<HTMLElement | null>
@@ -150,6 +154,11 @@ export function AppToolbar({
         {activeMenu === 'reading' ? <div className="action-menu-panel action-menu-panel-compact" id="reading-menu-panel" role="menu" aria-labelledby="reading-menu-trigger">
           {onFind ? <button type="button" className={`action-menu-item${isFindOpen ? ' active' : ''}`} role="menuitem" onClick={onFind} disabled={isWelcomeVisible} aria-label={t.find} aria-expanded={isFindOpen} aria-controls="document-search-panel" title={shortcuts.isEnabled('find') ? findTitle ?? t.find : t.find}><Search aria-hidden="true" /><span>{t.find}</span>{shortcuts.isEnabled('find') ? <kbd aria-hidden="true">{formatShortcut({ key: 'f' })}</kbd> : null}</button> : null}
           <button type="button" className="action-menu-item" role="menuitem" onClick={onOpenReadingSettings} aria-haspopup="dialog"><SlidersHorizontal aria-hidden="true" /><span>{t.readingSettings}</span></button>
+          {onFocusReading && <button type="button" className="action-menu-item" role="menuitem" onClick={onFocusReading}>
+            {focusReading ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
+            <span>{focusReading ? t.exitFocusReading : t.focusReading}</span>
+            {(focusReading || enableFocusShortcut) && <kbd aria-hidden="true">{focusReading ? 'Esc' : 'F11'}</kbd>}
+          </button>}
         </div> : null}
       </div>
       <div className="action-menu">

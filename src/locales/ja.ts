@@ -246,6 +246,8 @@ export const japanese: Translation = {
   unsaved: '未保存',
   find: '検索',
   readingMenu: '閲覧',
+  focusReading: '集中読書モード',
+  exitFocusReading: '集中読書モードを終了',
   copyFormattedSuccess: '書式付きでコピーしました',
   copyFormattedEmpty: 'コピーできる内容がありません。',
   copyFormattedFailed: 'コピーできませんでした。',

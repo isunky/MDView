@@ -58,6 +58,30 @@ describe('App', () => {
     expect(editor.selectionStart).toBe(content.indexOf('Second'))
   })
 
+  it('toggles focus reading with F11 and restores the outline on Escape', async () => {
+    renderApp({ fileAccess: createFileAccess({ startupFile: file('/tmp/read.md', '# Intro\n\nText') }) })
+    await screen.findByText('Text')
+    fireEvent.keyDown(window, { key: 'F11' })
+    expect(screen.getByRole('main')).toHaveAttribute('data-focus-reading', 'true')
+    const panel = screen.getByLabelText('Preview panel')
+    Object.defineProperties(panel, { scrollHeight: { value: 1000 }, clientHeight: { value: 400 } })
+    fireEvent.scroll(panel, { target: { scrollTop: 300 } })
+    expect(document.querySelector('.reading-progress')).toHaveStyle({ transform: 'scaleX(0.5)' })
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.getByRole('main')).not.toHaveAttribute('data-focus-reading')
+    expect(screen.getByRole('navigation', { name: 'Document outline' })).toBeVisible()
+  })
+
+  it('leaves browser F11 alone and offers focus reading in the menu', async () => {
+    renderApp({ reserveBrowserF11: true, fileAccess: createFileAccess({ startupFile: file('/tmp/read.md', '# Intro\n\nText') }) })
+    await screen.findByText('Text')
+    expect(fireEvent.keyDown(window, { key: 'F11' })).toBe(true)
+    expect(screen.getByRole('main')).not.toHaveAttribute('data-focus-reading')
+    fireEvent.click(screen.getByRole('button', { name: 'Reading' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Focus reading' }))
+    expect(screen.getByRole('main')).toHaveAttribute('data-focus-reading', 'true')
+  })
+
   it('shows a clickable outline in preview mode only', async () => {
     const user = userEvent.setup()
     const scrollIntoView = vi.fn()

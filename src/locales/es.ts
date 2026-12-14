@@ -246,6 +246,8 @@ export const spanish: Translation = {
   unsaved: 'Sin guardar',
   find: 'Buscar',
   readingMenu: 'Lectura',
+  focusReading: 'Lectura sin distracciones',
+  exitFocusReading: 'Salir del modo de lectura sin distracciones',
   copyFormattedSuccess: 'Contenido con formato copiado',
   copyFormattedEmpty: 'No hay contenido para copiar.',
   copyFormattedFailed: 'No se pudo copiar el contenido.',
