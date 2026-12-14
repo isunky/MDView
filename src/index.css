@@ -8,7 +8,7 @@
   --outline-divider: var(--border);
   --outline-grip: rgba(100, 116, 139, 0.5);
   --preview-paper-border: rgba(148, 163, 184, 0.22);
-  --preview-paper-shadow: 0 18px 54px rgba(31, 41, 55, 0.08);
+  --preview-paper-shadow: 0 1px 3px rgb(31 41 55 / 3%), 0 10px 32px rgb(31 41 55 / 5%);
   --segmented-bg: #eef2f4;
   --control-hover: #eef4f6;
   --brand-bg: #0f766e;
@@ -37,7 +37,7 @@
   --surface-raised: #ffffff;
   --surface-subtle: #f7f9fa;
   --surface-code: #f6f8fa;
-  --floating-shadow: 0 12px 32px rgba(16, 24, 40, 0.16);
+  --floating-shadow: 0 2px 6px rgb(16 24 40 / 5%), 0 12px 36px rgb(16 24 40 / 12%);
   --search-match-bg: #fef3c7;
   --search-match-active-bg: #fbbf24;
   --search-match-active-ring: rgba(146, 64, 14, 0.28);
@@ -73,6 +73,17 @@
 
 @supports (color: color-mix(in srgb, black, white)) {
   :root {
+    --toolbar-bg: color-mix(in srgb, var(--preview-paper) 76%, var(--preview-bg));
+    --surface-raised: var(--preview-paper);
+    --surface-subtle: color-mix(in srgb, var(--preview-bg) 72%, var(--preview-paper));
+    --editor-bg: var(--preview-paper);
+    --border: color-mix(in srgb, var(--preview-paper) 81%, var(--text-muted));
+    --segmented-bg: color-mix(in srgb, var(--preview-paper) 90%, var(--text-muted));
+    --control-hover: color-mix(in srgb, var(--preview-paper) 91%, var(--accent));
+    --focus: var(--accent);
+    --accent-hover: color-mix(in srgb, var(--accent) 86%, black);
+    --table-head: color-mix(in srgb, var(--preview-paper) 92%, var(--accent));
+    --table-row-alt: color-mix(in srgb, var(--preview-paper) 52%, var(--preview-bg));
     --outline-bg: color-mix(in srgb, var(--preview-bg) 80%, var(--preview-paper));
     --outline-divider: color-mix(in srgb, var(--outline-bg) 82%, var(--text-muted));
     --outline-grip: color-mix(in srgb, var(--outline-bg) 55%, var(--text-muted));
@@ -86,12 +97,13 @@
   --preview-bg: #15191a;
   --preview-paper: #202626;
   --preview-paper-border: rgba(148, 163, 184, 0.28);
-  --preview-paper-shadow: 0 18px 54px rgba(0, 0, 0, 0.42);
+  --preview-paper-shadow: 0 2px 6px rgb(0 0 0 / 12%), 0 12px 34px rgb(0 0 0 / 22%);
   --preview-panel-bg: linear-gradient(180deg, #1c2223 0, var(--preview-bg) 220px);
   --segmented-bg: #2a3132;
   --control-hover: #30393a;
   --brand-bg: #14867c;
-  --accent: #36a99d;
+  --accent: #64c9ba;
+  --accent-contrast: #102724;
   --focus: #76adff;
   --border: #3c4748;
   --text: #d4dddc;
@@ -125,6 +137,22 @@
   --error-bg: #4a2024;
 
   color-scheme: dark;
+}
+
+@supports (color: color-mix(in srgb, black, white)) {
+  :root[data-mdview-color-theme='dark'] {
+    --toolbar-bg: color-mix(in srgb, var(--preview-paper) 76%, var(--preview-bg));
+    --surface-raised: color-mix(in srgb, var(--preview-paper) 95%, white);
+    --surface-subtle: color-mix(in srgb, var(--preview-bg) 65%, var(--preview-paper));
+    --editor-bg: color-mix(in srgb, var(--preview-bg) 38%, var(--preview-paper));
+    --border: color-mix(in srgb, var(--preview-paper) 80%, var(--text-muted));
+    --segmented-bg: var(--preview-bg);
+    --control-hover: color-mix(in srgb, var(--preview-paper) 87%, var(--accent));
+    --focus: var(--accent);
+    --accent-hover: color-mix(in srgb, var(--accent) 86%, white);
+    --table-head: color-mix(in srgb, var(--preview-paper) 88%, var(--accent));
+    --table-row-alt: color-mix(in srgb, var(--preview-paper) 68%, var(--preview-bg));
+  }
 }
 
 :root[data-mdview-color-theme='light'] {
