@@ -448,6 +448,7 @@ function AppWorkspace({
   }, [prepareExportPreview, showAppToast, t])
 
   const { exportDocx: handleExportDocx, exportHtml: handleExportHtml, exportPdf: handleExportPdf,
+    copySectionImage: handleCopySectionImage,
     exportSectionImage: handleExportSectionImage,
     isExporting, exportProgress } = useDocumentExport({
     closeMenu,
@@ -796,6 +797,7 @@ function AppWorkspace({
               onOpenMarkdownLink={handleOpenMarkdownLink}
               onEditSource={viewMode !== 'edit' && previewContent === markdownDocument.content ? handleEditSource : undefined}
               onCopyContent={viewMode !== 'edit' ? handleCopyContent : undefined}
+              onCopyImage={viewMode !== 'edit' ? handleCopySectionImage : undefined}
               onExportSectionImage={viewMode !== 'edit' ? handleExportSectionImage : undefined}
               isExportingImage={isExporting}
               labels={t.previewLabels}

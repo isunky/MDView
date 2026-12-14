@@ -4,6 +4,7 @@ export type MarkdownPreviewLabels = {
   previewContextMenu: string
   copyFormatted: string
   copyPlain: string
+  copyImage: string
   exportLongImage: string
   editHere: string
   githubAlertTitles: GithubAlertTitles

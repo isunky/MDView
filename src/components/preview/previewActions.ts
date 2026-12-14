@@ -2,10 +2,11 @@ import type { KeyboardEvent } from 'react'
 import { matchesShortcut } from '../../platform/keyboardShortcuts'
 
 export type PreviewClipboardFormat = 'formatted' | 'plain'
-type PreviewActionId = PreviewClipboardFormat | 'image' | 'edit'
+type PreviewActionId = PreviewClipboardFormat | 'image' | 'copyImage' | 'edit'
 
 export const previewShortcuts = {
   edit: null,
+  copyImage: null,
   formatted: { key: 'c', altKey: false },
   plain: { key: 'c', altKey: true },
   image: { key: 'e', altKey: true },

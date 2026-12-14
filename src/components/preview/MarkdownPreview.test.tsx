@@ -153,10 +153,11 @@ describe('MarkdownPreview', () => {
   })
 
   it('navigates the preview context menu by keyboard and restores focus on Escape', () => {
+    const onCopyImage = vi.fn()
     const onExportSectionImage = vi.fn()
     const onCopyContent = vi.fn()
     render(<MarkdownPreview content={'# Chapter\n\nSome **text**.'}
-      onCopyContent={onCopyContent} onExportSectionImage={onExportSectionImage} />)
+      onCopyImage={onCopyImage} onCopyContent={onCopyContent} onExportSectionImage={onExportSectionImage} />)
     const preview = screen.getByRole('article', { name: 'Markdown preview' })
     preview.focus()
     fireEvent.keyDown(preview, { key: 'F10', shiftKey: true })
@@ -177,6 +178,10 @@ describe('MarkdownPreview', () => {
     expect(onCopyContent).not.toHaveBeenCalled()
 
     const body = screen.getByText('text')
+    fireEvent.contextMenu(body)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy as image' }))
+    expect(onCopyImage).toHaveBeenCalledWith(expect.objectContaining({ block: body.closest('p'), selection: null }))
+    expect(onExportSectionImage).not.toHaveBeenCalled()
     fireEvent.contextMenu(body)
     fireEvent.click(screen.getByRole('menuitem', { name: 'Export long image' }))
     expect(onExportSectionImage).toHaveBeenCalledWith(expect.objectContaining({ block: body.closest('p'), selection: null }))

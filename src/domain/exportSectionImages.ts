@@ -27,6 +27,7 @@ export async function exportPreviewImage(
   document: { path: string | null; title: string },
   fileAccess: FileAccess,
   language: AppLanguage,
+  action: 'image' | 'copyImage' = 'image',
 ) {
   const messages = sectionImageMessages[language]
   const { selection, block } = target
@@ -42,6 +43,16 @@ export async function exportPreviewImage(
       readLocalImageFile: fileAccess.readLocalImageFile,
       readRemoteImageFile: fileAccess.readRemoteImageFile,
     })
+    if (action === 'copyImage') {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+        return {
+          message: messages.copied(warnings), kind: warnings ? 'warning' : 'success', path: null,
+        } as const
+      } catch {
+        if (!window.confirm(messages.saveInstead)) return null
+      }
+    }
     const base = createExportDisplayTitle(document.title)
     const file = createSectionImageFile(blob, headingTitle && headingTitle !== base ? `${base} - ${headingTitle}` : base)
     const savedPath = await (fileAccess.exportSectionImageFile ?? saveSectionImageFile)(file)

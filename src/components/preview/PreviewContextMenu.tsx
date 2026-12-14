@@ -1,10 +1,10 @@
-import { ClipboardCopy, ClipboardList, Download, Pencil } from 'lucide-react'
+import { ClipboardCopy, ClipboardList, Download, Image, Pencil } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { detectShortcutPlatform, formatShortcut } from '../../platform/keyboardShortcuts'
 import { previewShortcuts, runPreviewShortcut, type PreviewAction } from './previewActions'
 
-const actionIcons = { formatted: ClipboardCopy, plain: ClipboardList, image: Download, edit: Pencil }
+const actionIcons = { formatted: ClipboardCopy, plain: ClipboardList, copyImage: Image, image: Download, edit: Pencil }
 
 export function PreviewContextMenu({ x, y, label, actions, onClose }: {
   x: number

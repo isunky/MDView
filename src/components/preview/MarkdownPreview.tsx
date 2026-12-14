@@ -97,6 +97,7 @@ type MarkdownPreviewProps = {
   readLocalImageFile?: FileAccess['readLocalImageFile']
   onOpenMarkdownLink?: (path: string, headingId?: string) => void
   onOpenExternalLink?: OpenExternalLink
+  onCopyImage?: (target: PreviewImageTarget) => void
   onExportSectionImage?: (target: PreviewImageTarget) => void
   onEditSource?: (offset: number) => void
   onCopyContent?: (selection: Range | null, format: PreviewClipboardFormat) => void
@@ -117,6 +118,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({
   readLocalImageFile,
   onOpenMarkdownLink,
   onOpenExternalLink = openExternalLink,
+  onCopyImage,
   onExportSectionImage,
   onEditSource,
   onCopyContent,
@@ -137,7 +139,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({
   const [previewMenu, setPreviewMenu] = useState<{
     x: number; y: number; offset?: number; target: PreviewImageTarget; opener: HTMLElement; context: typeof context
   } | null>(null)
-  const canOpenPreviewMenu = Boolean(onEditSource || onCopyContent || (onExportSectionImage && !isExportingImage))
+  const canOpenPreviewMenu = Boolean(onEditSource || onCopyContent || ((onCopyImage || onExportSectionImage) && !isExportingImage))
   const activePreviewMenu = previewMenu?.context === context && canOpenPreviewMenu ? previewMenu : null
   const closePreviewMenu = useCallback((restoreFocus = false) => {
     setPreviewMenu(null)
@@ -160,6 +162,10 @@ export const MarkdownPreview = memo(function MarkdownPreview({
         { id: 'plain', label: labels.copyPlain, run: () => { startAction?.(); onCopyContent(target.selection, 'plain') } },
       )
     }
+    if (onCopyImage) actions.push({
+      id: 'copyImage', label: labels.copyImage, disabled: isExportingImage,
+      run: () => { startAction?.(); onCopyImage(target) },
+    })
     if (onExportSectionImage) actions.push({
       id: 'image', label: labels.exportLongImage, disabled: isExportingImage,
       run: () => { startAction?.(); onExportSectionImage(target) },
@@ -459,6 +465,7 @@ const defaultPreviewLabels: MarkdownPreviewLabels = {
   previewContextMenu: 'Preview actions',
   copyFormatted: 'Copy (formatted)',
   copyPlain: 'Copy (plain text)',
+  copyImage: 'Copy as image',
   exportLongImage: 'Export long image',
   editHere: 'Edit here',
   githubAlertTitles: defaultGithubAlertTitles,

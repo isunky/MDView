@@ -27,12 +27,13 @@ export function useDocumentExport({
 }) {
   const busyRef = useRef(false)
   const [exportProgress, setExportProgress] = useState<string | null>(null)
-  const runExport = useCallback(async (format: 'html' | 'pdf' | 'docx' | 'image', imageTarget?: PreviewImageTarget) => {
+  const runExport = useCallback(async (format: 'html' | 'pdf' | 'docx' | 'image' | 'copyImage', imageTarget?: PreviewImageTarget) => {
     if (busyRef.current) return
     busyRef.current = true
     closeMenu()
     setExportProgress({
       html: t.exportHtmlPreparing, pdf: t.exportPdfPreparing, docx: t.exportDocxPreparing, image: t.exportBusy,
+      copyImage: t.copyImageBusy,
     }[format])
     try {
       if (format === 'docx') {
@@ -56,13 +57,14 @@ export function useDocumentExport({
         return
       }
 
-      if (format !== 'image') preparePreview?.()
+      const isImage = format === 'image' || format === 'copyImage'
+      if (!isImage) preparePreview?.()
       const preview = previewRef.current
       if (!preview) throw new Error(t.exportPreviewUnavailable)
-      if (format === 'image') {
+      if (isImage) {
         const { exportPreviewImage } = await import('../domain/exportSectionImages')
         if (!imageTarget) throw new Error(t.exportPreviewUnavailable)
-        const result = await exportPreviewImage(preview, imageTarget, document, fileAccess, language)
+        const result = await exportPreviewImage(preview, imageTarget, document, fileAccess, language, format)
         if (result) notify(result.message, result.kind, result.path)
         else notify(t.exportCanceled)
         return
@@ -83,6 +85,7 @@ export function useDocumentExport({
     exportDocx: () => runExport('docx'),
     exportHtml: () => runExport('html'),
     exportPdf: () => runExport('pdf'),
+    copySectionImage: (target: PreviewImageTarget) => runExport('copyImage', target),
     exportSectionImage: (target: PreviewImageTarget) => runExport('image', target),
     isExporting: exportProgress !== null,
     exportProgress,
