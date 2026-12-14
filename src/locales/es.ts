@@ -117,7 +117,7 @@ export const spanish: Translation = {
   closeReadingSettings: 'Cerrar ajustes de lectura',
   themeMode: 'Apariencia',
   colorScheme: 'Tema de color',
-  colorSchemes: { jade: 'Jade', ocean: 'Océano', lavender: 'Lavanda', amber: 'Ámbar', rose: 'Rosa' },
+  colorSchemes: { jade: 'Jade', ocean: 'Océano', lavender: 'Grafito', amber: 'Ámbar', rose: 'Rosa' },
   themeSystem: 'Sistema',
   themeLight: 'Claro',
   themeDark: 'Oscuro',

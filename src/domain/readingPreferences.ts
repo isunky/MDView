@@ -1,6 +1,7 @@
 export type ReadingThemeMode = 'system' | 'light' | 'dark'
 export type EffectiveReadingTheme = 'light' | 'dark'
 export type ReadingFontFamily = 'sans' | 'serif' | 'monospace' | 'custom'
+// Graphite retains the lavender key for existing reading preferences.
 export const READING_COLOR_SCHEMES = ['jade', 'ocean', 'lavender', 'amber', 'rose'] as const
 export type ReadingColorScheme = (typeof READING_COLOR_SCHEMES)[number]
 

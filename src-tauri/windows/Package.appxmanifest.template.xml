@@ -14,6 +14,11 @@
   </Dependencies>
   <Resources>
     <Resource Language="en-US" />
+    <Resource Language="zh-CN" />
+    <Resource Language="zh-TW" />
+    <Resource Language="ja-JP" />
+    <Resource Language="ko-KR" />
+    <Resource Language="es-ES" />
   </Resources>
   <Applications>
     <Application Id="MDView" Executable="MDView.exe" EntryPoint="Windows.FullTrustApplication">
