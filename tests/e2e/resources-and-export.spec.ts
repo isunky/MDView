@@ -127,7 +127,7 @@ test('copies both clipboard formats for a preview selection and the whole docume
   const readClipboard = () => page.evaluate(async () => {
     const [item] = await navigator.clipboard.read()
     return {
-      html: await (await item.getType('text/html')).text(),
+      html: item.types.includes('text/html') ? await (await item.getType('text/html')).text() : '',
       text: await (await item.getType('text/plain')).text(),
     }
   })
@@ -157,7 +157,8 @@ test('copies both clipboard formats for a preview selection and the whole docume
 
   await page.keyboard.press('ControlOrMeta+C')
   await expect(page.getByText('Formatted content copied')).toBeVisible()
-  expect((await readClipboard()).html).toContain('<strong>Key finding</strong>')
+  // The previous copy can leave a success toast visible before the new clipboard write finishes.
+  await expect.poll(async () => (await readClipboard()).html).toContain('<strong>Key finding</strong>')
 
   await page.evaluate(() => {
     window.getSelection()!.removeAllRanges()
@@ -165,10 +166,10 @@ test('copies both clipboard formats for a preview selection and the whole docume
   })
   await selectedText.click({ button: 'right' })
   await menu.getByRole('menuitem', { name: 'Copy (formatted)', exact: true }).click()
-  await expect.poll(async () => (await readClipboard()).text).toContain('One\tTwo')
+  await expect.poll(async () => (await readClipboard()).html).toContain('<table')
   const full = await readClipboard()
   expect(full.html).toContain('<h1>Summary</h1>')
-  expect(full.html).toContain('<table')
+  expect(full.text).toContain('One\tTwo')
   await page.getByRole('button', { name: 'Reading', exact: true }).click()
   await expect(page.getByRole('menuitem', { name: /copy.*format/i })).toHaveCount(0)
 })

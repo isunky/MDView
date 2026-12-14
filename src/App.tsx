@@ -16,7 +16,6 @@ import { FileOutput, FolderOpen, PanelLeftOpen } from 'lucide-react'
 import './App.css'
 import { SplitScrollControl } from './components/workspace/SplitScrollControl'
 import { Toast } from './components/shell/Toast'
-import { AppDialogs } from './components/shell/AppDialogs'
 import { AppToolbar } from './components/shell/AppToolbar'
 import { AppLogo } from './components/shell/AppLogo'
 import { DocumentOutline } from './components/workspace/DocumentOutline'
@@ -73,6 +72,7 @@ import type { ReadingViewMode } from './domain/readingSessions'
 import { nativeWindowFrame, type AppWindowFrame } from './platform/windowFrame'
 import { ShortcutSettingsProvider } from './platform/shortcutSettings'
 
+const AppDialogs = lazy(async () => ({ default: (await import('./components/shell/AppDialogs')).AppDialogs }))
 const ShortcutsDialog = lazy(() => import('./components/dialogs/ShortcutsDialog'))
 
 type ViewMode = ReadingViewMode
@@ -849,36 +849,40 @@ function AppWorkspace({
           </Toast>
         ))}
       </div>
-      <AppDialogs
-        availableUpdate={availableUpdate}
-        distribution={distribution}
-        isAboutOpen={isAboutOpen}
-        isDocxImportOpen={isDocxImportOpen}
-        docxImportPhase={docxImportPhase}
-        docxImportStatus={docxImportStatus}
-        isReadingSettingsOpen={isReadingSettingsOpen}
-        pendingDraft={pendingDraft}
-        readingPreferences={readingPreferences}
-        t={t}
-        updateErrorMessage={updateErrorMessage}
-        updatePhase={updatePhase}
-        updateProgress={updateProgress}
-        onCheckUpdates={() => void handleCheckForUpdates()}
-        onCloseAbout={() => setIsAboutOpen(false)}
-        onCloseReadingSettings={() => setIsReadingSettingsOpen(false)}
-        onDismissUpdate={dismissUpdateDialog}
-        onDiscardDraft={discardPendingDraft}
-        onInstallUpdate={() => void handleInstallUpdate()}
-        onOpenPortableDownload={() => void openPortableDownload()}
-        onRestoreDraft={() => void restorePendingDraft()}
-        onUpdateReadingPreferences={updateReadingPreferences}
-        onCloseDocxImport={closeDocxImport}
-        onConvertDocx={() => void convertDocx()}
-        onInstallDocx={() => void installDocxImport()}
-        onRefreshDocxImport={() => void checkDocxImport()}
-        onSelectDocxPython={() => void selectDocxPython()}
-        onOpenPythonDownload={() => void openExternalLink('https://www.python.org/downloads/')}
-      />
+      {(pendingDraft || isAboutOpen || isReadingSettingsOpen || isDocxImportOpen || updatePhase !== 'idle') ? (
+        <Suspense fallback={null}>
+          <AppDialogs
+            availableUpdate={availableUpdate}
+            distribution={distribution}
+            isAboutOpen={isAboutOpen}
+            isDocxImportOpen={isDocxImportOpen}
+            docxImportPhase={docxImportPhase}
+            docxImportStatus={docxImportStatus}
+            isReadingSettingsOpen={isReadingSettingsOpen}
+            pendingDraft={pendingDraft}
+            readingPreferences={readingPreferences}
+            t={t}
+            updateErrorMessage={updateErrorMessage}
+            updatePhase={updatePhase}
+            updateProgress={updateProgress}
+            onCheckUpdates={() => void handleCheckForUpdates()}
+            onCloseAbout={() => setIsAboutOpen(false)}
+            onCloseReadingSettings={() => setIsReadingSettingsOpen(false)}
+            onDismissUpdate={dismissUpdateDialog}
+            onDiscardDraft={discardPendingDraft}
+            onInstallUpdate={() => void handleInstallUpdate()}
+            onOpenPortableDownload={() => void openPortableDownload()}
+            onRestoreDraft={() => void restorePendingDraft()}
+            onUpdateReadingPreferences={updateReadingPreferences}
+            onCloseDocxImport={closeDocxImport}
+            onConvertDocx={() => void convertDocx()}
+            onInstallDocx={() => void installDocxImport()}
+            onRefreshDocxImport={() => void checkDocxImport()}
+            onSelectDocxPython={() => void selectDocxPython()}
+            onOpenPythonDownload={() => void openExternalLink('https://www.python.org/downloads/')}
+          />
+        </Suspense>
+      ) : null}
       {isShortcutsOpen ? <Suspense fallback={null}><ShortcutsDialog language={language} onClose={() => setIsShortcutsOpen(false)} /></Suspense> : null}
       <UnsavedChangesDialog open={pendingUnsavedTitle !== null} title={pendingUnsavedTitle ?? markdownDocument.title}
         saving={isSaving} canSave={fileAccess.supportsNativeFiles} onChoose={(choice) => void resolveUnsavedChanges(choice)} t={t} />
