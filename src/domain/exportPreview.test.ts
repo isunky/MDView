@@ -98,7 +98,7 @@ describe('createLightExportContent', () => {
   it('removes internal split-scroll source attributes from export output', async () => {
     const { createLightExportContent } = await import('./exportPreview')
     const preview = document.createElement('article')
-    preview.innerHTML = '<p data-mdview-source-start="3" data-mdview-source-end="4">Content</p>'
+    preview.innerHTML = '<p data-mdview-source-start="3" data-mdview-source-end="4" data-mdview-source-range="4:11">Content</p>'
 
     await expect(createLightExportContent(preview, {
       sourcePath: null,

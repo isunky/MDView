@@ -517,6 +517,7 @@ export const traditionalChinese: Translation = {
       copyFormatted: '複製（含格式）',
       copyPlain: '複製（純文字）',
       exportLongImage: '匯出為長圖',
+      editHere: '編輯此處',
       githubAlertTitles: { note: '說明', tip: '提示', important: '重要', warning: '警告', caution: '注意' },
       footnoteSection: '註腳',
       footnoteTitle: (number: string) => `註腳 ${number}`,

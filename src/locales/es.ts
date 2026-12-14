@@ -365,6 +365,7 @@ export const spanish: Translation = {
     copyFormatted: 'Copiar (con formato)',
     copyPlain: 'Copiar (texto sin formato)',
     exportLongImage: 'Exportar imagen larga',
+    editHere: 'Editar aquí',
     githubAlertTitles: { note: 'Nota', tip: 'Consejo', important: 'Importante', warning: 'Advertencia', caution: 'Precaución' },
     footnoteSection: 'Notas al pie',
     footnoteTitle: (number: string) => `Nota al pie ${number}`,

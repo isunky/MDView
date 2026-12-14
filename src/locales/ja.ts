@@ -365,6 +365,7 @@ export const japanese: Translation = {
     copyFormatted: 'コピー（書式あり）',
     copyPlain: 'コピー（プレーンテキスト）',
     exportLongImage: '長い画像に書き出す',
+    editHere: 'ここを編集',
     githubAlertTitles: { note: '注記', tip: 'ヒント', important: '重要', warning: '警告', caution: '注意' },
     footnoteSection: '脚注',
     footnoteTitle: (number: string) => `脚注 ${number}`,

@@ -34,6 +34,7 @@ import {
   MarkdownTable,
   renderColorPreviews,
 } from './previewRenderers'
+import { previewSourceOffset } from './previewSourceOffset'
 import type { MarkdownPreviewLabels } from './previewTypes'
 import { containsMarkdownMath } from '../../domain/markdownMath'
 import type { PluggableList } from 'unified'
@@ -97,6 +98,7 @@ type MarkdownPreviewProps = {
   onOpenMarkdownLink?: (path: string, headingId?: string) => void
   onOpenExternalLink?: OpenExternalLink
   onExportSectionImage?: (target: PreviewImageTarget) => void
+  onEditSource?: (offset: number) => void
   onCopyContent?: (selection: Range | null, format: PreviewClipboardFormat) => void
   isExportingImage?: boolean
   labels?: MarkdownPreviewLabels
@@ -116,6 +118,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({
   onOpenMarkdownLink,
   onOpenExternalLink = openExternalLink,
   onExportSectionImage,
+  onEditSource,
   onCopyContent,
   isExportingImage,
   labels = defaultPreviewLabels,
@@ -132,9 +135,9 @@ export const MarkdownPreview = memo(function MarkdownPreview({
   const [mathPlugins, setMathPlugins] = useState<MathPlugins | null>(null)
   const context = useMemo(() => ({ content, sourcePath }), [content, sourcePath])
   const [previewMenu, setPreviewMenu] = useState<{
-    x: number; y: number; target: PreviewImageTarget; opener: HTMLElement; context: typeof context
+    x: number; y: number; offset?: number; target: PreviewImageTarget; opener: HTMLElement; context: typeof context
   } | null>(null)
-  const canOpenPreviewMenu = Boolean(onCopyContent || (onExportSectionImage && !isExportingImage))
+  const canOpenPreviewMenu = Boolean(onEditSource || onCopyContent || (onExportSectionImage && !isExportingImage))
   const activePreviewMenu = previewMenu?.context === context && canOpenPreviewMenu ? previewMenu : null
   const closePreviewMenu = useCallback((restoreFocus = false) => {
     setPreviewMenu(null)
@@ -146,9 +149,10 @@ export const MarkdownPreview = memo(function MarkdownPreview({
     return { selection: getPreviewSelection(article)?.cloneRange() ?? null, block: block === article ? null : block, clientY: y }
   }
   function openPreviewMenu(article: HTMLElement, element: EventTarget, x: number, y: number, opener: HTMLElement) {
-    setPreviewMenu({ x, y, opener, context, target: getPreviewTarget(article, element, y) })
+    const offset = onEditSource && previewSourceOffset(element, content, x, y)
+    setPreviewMenu({ x, y, offset, opener, context, target: getPreviewTarget(article, element, y) })
   }
-  function getPreviewActions(target: PreviewImageTarget, startAction?: () => void) {
+  function getPreviewActions(target: PreviewImageTarget, startAction?: () => void, offset?: number) {
     const actions: PreviewAction[] = []
     if (onCopyContent) {
       actions.push(
@@ -159,6 +163,10 @@ export const MarkdownPreview = memo(function MarkdownPreview({
     if (onExportSectionImage) actions.push({
       id: 'image', label: labels.exportLongImage, disabled: isExportingImage,
       run: () => { startAction?.(); onExportSectionImage(target) },
+    })
+    if (onEditSource && offset !== undefined) actions.push({
+      id: 'edit', label: labels.editHere,
+      run: () => { closePreviewMenu(); onEditSource(offset) },
     })
     return actions
   }
@@ -380,6 +388,15 @@ export const MarkdownPreview = memo(function MarkdownPreview({
 
   return (
     <><article className="markdown-preview" aria-label="Markdown preview" ref={setPreviewRef} tabIndex={canOpenPreviewMenu ? 0 : undefined}
+      onDoubleClick={(event) => {
+        if (!onEditSource || event.defaultPrevented || event.button !== 0 || event.shiftKey
+          || event.ctrlKey || event.altKey || event.metaKey) return
+        const offset = previewSourceOffset(event.target, content, event.clientX, event.clientY)
+        if (offset !== undefined) {
+          event.preventDefault()
+          onEditSource(offset)
+        }
+      }}
       onContextMenu={(event) => {
         if (!canOpenPreviewMenu || event.shiftKey) return
         event.preventDefault()
@@ -409,7 +426,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({
     </article>
       {activePreviewMenu ? <PreviewContextMenu x={activePreviewMenu.x} y={activePreviewMenu.y}
         label={labels.previewContextMenu} onClose={closePreviewMenu}
-        actions={getPreviewActions(activePreviewMenu.target, () => closePreviewMenu(true))} /> : null}
+        actions={getPreviewActions(activePreviewMenu.target, () => closePreviewMenu(true), activePreviewMenu.offset)} /> : null}
       {activeFootnote ? <FootnotePreview note={activeFootnote} id={footnoteDialogId}
         title={labels.footnoteTitle(activeFootnote.number)} jumpLabel={labels.footnoteJump} closeLabel={labels.footnoteClose}
         onClose={closeFootnote} onLink={(event, href) => {
@@ -443,6 +460,7 @@ const defaultPreviewLabels: MarkdownPreviewLabels = {
   copyFormatted: 'Copy (formatted)',
   copyPlain: 'Copy (plain text)',
   exportLongImage: 'Export long image',
+  editHere: 'Edit here',
   githubAlertTitles: defaultGithubAlertTitles,
   footnoteSection: 'Footnotes',
   footnoteTitle: (number) => `Footnote ${number}`,

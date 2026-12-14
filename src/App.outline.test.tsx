@@ -23,6 +23,41 @@ describe('App', () => {
     setNavigatorPlatform('Win32')
   })
 
+  it('edits the clicked occurrence in a CRLF document without changing the text', async () => {
+    const content = '重复 **重点**\r\n\r\n重复 **重点**'
+    renderApp({ fileAccess: createFileAccess({ startupFile: file('/tmp/edit.md', content) }) })
+    const target = (await screen.findAllByText('重点'))[1]
+    const position = Object.getOwnPropertyDescriptor(document, 'caretPositionFromPoint')
+    Object.defineProperty(document, 'caretPositionFromPoint', {
+      configurable: true, value: () => ({ offsetNode: target.firstChild, offset: 1 }),
+    })
+    try {
+      fireEvent.doubleClick(target)
+    } finally {
+      if (position) Object.defineProperty(document, 'caretPositionFromPoint', position)
+      else Reflect.deleteProperty(document, 'caretPositionFromPoint')
+    }
+    const editor = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Markdown source' })
+    expect(editor).toHaveFocus()
+    expect(editor.value).toBe(content.replaceAll('\r\n', '\n'))
+    expect(editor.selectionStart).toBe(editor.value.lastIndexOf('重点') + 1)
+    expect(editor.selectionEnd).toBe(editor.selectionStart)
+  })
+
+  it('keeps split mode when editing from the preview menu and ignores links', async () => {
+    const content = '[Link](https://example.com)\n\nSecond paragraph'
+    renderApp({ fileAccess: createFileAccess({ startupFile: file('/tmp/edit.md', content) }) })
+    fireEvent.doubleClick(await screen.findByText('Link'))
+    expect(screen.getByRole('button', { name: 'Preview markdown' })).toHaveClass('active')
+    fireEvent.click(screen.getByRole('button', { name: 'Split preview and source' }))
+    fireEvent.contextMenu(await screen.findByText('Second paragraph'))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit here' }))
+    expect(screen.getByRole('button', { name: 'Split preview and source' })).toHaveClass('active')
+    const editor = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Markdown source' })
+    expect(editor).toHaveFocus()
+    expect(editor.selectionStart).toBe(content.indexOf('Second'))
+  })
+
   it('shows a clickable outline in preview mode only', async () => {
     const user = userEvent.setup()
     const scrollIntoView = vi.fn()

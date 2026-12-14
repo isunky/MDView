@@ -5,6 +5,7 @@ export type MarkdownPreviewLabels = {
   copyFormatted: string
   copyPlain: string
   exportLongImage: string
+  editHere: string
   githubAlertTitles: GithubAlertTitles
   footnoteSection: string
   footnoteTitle: (number: string) => string

@@ -51,6 +51,7 @@ import { usePreviewController } from './hooks/usePreviewController'
 import { useReadingSession } from './hooks/useReadingSession'
 import { useReadingPreferences } from './hooks/useReadingPreferences'
 import { useTransientToast } from './hooks/useTransientToast'
+import { measureEditorRangeRects } from './domain/editorLinePositions'
 import { useSplitScrollSync } from './hooks/useSplitScrollSync'
 import { useDocumentExport } from './hooks/useDocumentExport'
 import { buildFormattedClipboardContent } from './domain/formattedClipboardContent'
@@ -397,6 +398,24 @@ function AppWorkspace({
     onContentTransform: transformDocumentContent,
     onNotify: showAppToast,
   })
+
+  const { isOpen: searchOpen, close: closeSearch } = documentSearch
+  const handleEditSource = useCallback((offset: number) => {
+    window.getSelection()?.removeAllRanges()
+    // Measure only after the editor is visible and search has released its selection.
+    flushSync(() => {
+      if (searchOpen) closeSearch()
+      if (viewMode === 'preview') {
+        freezePreview()
+        setViewMode('edit')
+      }
+    })
+    const editor = editorRef.current?.getScrollElement()
+    if (!editor) return
+    editorRef.current?.setSelection({ start: offset, end: offset })
+    const [rect] = measureEditorRangeRects(editor, offset, offset + 1)
+    if (rect) editor.scrollTop = Math.max(0, rect.top - editor.clientHeight / 3)
+  }, [closeSearch, freezePreview, searchOpen, viewMode])
 
   const prepareExportPreview = useCallback(() => flushSync(() => freezePreview()), [freezePreview])
   const handleCopyContent = useCallback(async (selection: Range | null, format: PreviewClipboardFormat) => {
@@ -775,6 +794,7 @@ function AppWorkspace({
               sourcePath={markdownDocument.path}
               readLocalImageFile={fileAccess.readLocalImageFile}
               onOpenMarkdownLink={handleOpenMarkdownLink}
+              onEditSource={viewMode !== 'edit' && previewContent === markdownDocument.content ? handleEditSource : undefined}
               onCopyContent={viewMode !== 'edit' ? handleCopyContent : undefined}
               onExportSectionImage={viewMode !== 'edit' ? handleExportSectionImage : undefined}
               isExportingImage={isExporting}

@@ -1,10 +1,10 @@
-import { ClipboardCopy, ClipboardList, Download } from 'lucide-react'
+import { ClipboardCopy, ClipboardList, Download, Pencil } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { detectShortcutPlatform, formatShortcut } from '../../platform/keyboardShortcuts'
 import { previewShortcuts, runPreviewShortcut, type PreviewAction } from './previewActions'
 
-const actionIcons = { formatted: ClipboardCopy, plain: ClipboardList, image: Download }
+const actionIcons = { formatted: ClipboardCopy, plain: ClipboardList, image: Download, edit: Pencil }
 
 export function PreviewContextMenu({ x, y, label, actions, onClose }: {
   x: number
@@ -62,9 +62,9 @@ export function PreviewContextMenu({ x, y, label, actions, onClose }: {
         const Icon = actionIcons[id]
         const shortcut = previewShortcuts[id]
         return <button key={id} type="button" role="menuitem" tabIndex={-1} onClick={run} disabled={disabled}
-          aria-keyshortcuts={`${platform === 'macos' ? 'Meta' : 'Control'}+${shortcut.altKey ? 'Alt+' : ''}${shortcut.key.toUpperCase()}`}>
+          aria-keyshortcuts={shortcut ? `${platform === 'macos' ? 'Meta' : 'Control'}+${shortcut.altKey ? 'Alt+' : ''}${shortcut.key.toUpperCase()}` : undefined}>
           <Icon aria-hidden="true" /><span>{label}</span>
-          <kbd aria-hidden="true">{formatShortcut(shortcut, platform)}</kbd>
+          {shortcut && <kbd aria-hidden="true">{formatShortcut(shortcut, platform)}</kbd>}
         </button>
       })}
     </div>,

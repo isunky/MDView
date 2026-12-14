@@ -365,6 +365,7 @@ export const korean: Translation = {
     copyFormatted: '복사(서식 포함)',
     copyPlain: '복사(일반 텍스트)',
     exportLongImage: '긴 이미지로 내보내기',
+    editHere: '여기서 편집',
     githubAlertTitles: { note: '참고', tip: '팁', important: '중요', warning: '경고', caution: '주의' },
     footnoteSection: '각주',
     footnoteTitle: (number: string) => `각주 ${number}`,

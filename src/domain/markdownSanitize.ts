@@ -171,6 +171,11 @@ const sourcePositionTags = new Set([
 export function rehypeSourcePositions() {
   return function transform(tree: Root) {
     visitHastNode(tree, (element) => {
+      const { position, tagName } = element
+      if (position?.start.offset != null && position.end.offset != null
+        && /^(p|h[1-6]|li|td|th|blockquote|pre|strong|em|del|code)$/.test(tagName)) {
+        element.properties.dataMdviewSourceRange = `${position.start.offset}:${position.end.offset}`
+      }
       if (!sourcePositionTags.has(element.tagName)) {
         return
       }

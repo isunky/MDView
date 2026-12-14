@@ -81,7 +81,8 @@ export async function createLightExportContent(
   previewClone.querySelectorAll('a[data-footnote-ref]').forEach((link) => {
     for (const attribute of ['aria-haspopup', 'aria-expanded', 'aria-controls']) link.removeAttribute(attribute)
   })
-  previewClone.querySelectorAll<HTMLElement>('[data-mdview-source-start]').forEach((element) => {
+  previewClone.querySelectorAll<HTMLElement>('[data-mdview-source-start], [data-mdview-source-range]').forEach((element) => {
+    delete element.dataset.mdviewSourceRange
     delete element.dataset.mdviewSourceStart
     delete element.dataset.mdviewSourceEnd
   })
