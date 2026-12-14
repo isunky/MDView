@@ -44,7 +44,7 @@ describe('external file changes', () => {
     })
 
     expect(screen.getByRole('button', { name: 'Reload disk version' })).toBeInTheDocument()
-    expect(screen.getAllByText('This file changed on disk while you have unsaved edits.')).toHaveLength(2)
+    expect(screen.getAllByText('This file changed on disk while you have unsaved edits.')).toHaveLength(1)
     expect(screen.getByRole('textbox', { name: 'Markdown source' })).toHaveValue('# Local edit')
   })
 })

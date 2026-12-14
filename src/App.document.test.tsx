@@ -145,7 +145,8 @@ describe('App', () => {
     await waitFor(() => {
       expect(saveMarkdownFile).toHaveBeenCalledWith('/tmp/draft.md', '# Changed')
     })
-    expect(screen.getByText('Saved')).toBeInTheDocument()
+    expect(document.querySelector('.editor-save-state')).toHaveTextContent('Saved')
+    expect(screen.getByRole('status', { name: 'Notification' })).toHaveTextContent('Saved')
   })
 
   it('shows a welcome workspace before a document is opened or created', async () => {

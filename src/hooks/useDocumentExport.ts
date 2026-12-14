@@ -1,3 +1,4 @@
+import type { Notify } from './useTransientToast'
 import { useCallback, useRef, useState, type RefObject } from 'react'
 import type { Translation, AppLanguage } from '../i18n'
 import type { FileAccess } from '../platform/fileAccess'
@@ -12,7 +13,7 @@ export function useDocumentExport({
   fileAccess,
   language,
   previewRef,
-  setStatusMessage,
+  notify,
   t,
 }: {
   closeMenu: () => void
@@ -21,24 +22,16 @@ export function useDocumentExport({
   fileAccess: FileAccess
   language: AppLanguage
   previewRef: RefObject<HTMLElement | null>
-  setStatusMessage: (message: string) => void
+  notify: Notify
   t: Translation
 }) {
   const busyRef = useRef(false)
-  const [isExporting, setIsExporting] = useState(false)
-  const [lastExportPath, setLastExportPath] = useState<string | null>(null)
-  const begin = useCallback(() => {
-    if (busyRef.current) return false
-    busyRef.current = true
-    setIsExporting(true)
-    setLastExportPath(null)
-    return true
-  }, [])
-  const finish = useCallback(() => { busyRef.current = false; setIsExporting(false) }, [])
+  const [exportProgress, setExportProgress] = useState<string | null>(null)
   const runExport = useCallback(async (format: 'html' | 'pdf' | 'docx' | 'image', imageTarget?: PreviewImageTarget) => {
-    if (!begin()) return
+    if (busyRef.current) return
+    busyRef.current = true
     closeMenu()
-    setStatusMessage({
+    setExportProgress({
       html: t.exportHtmlPreparing, pdf: t.exportPdfPreparing, docx: t.exportDocxPreparing, image: t.exportBusy,
     }[format])
     try {
@@ -52,14 +45,14 @@ export function useDocumentExport({
           readLocalImageFile: fileAccess.readLocalImageFile,
         })
         const savedPath = await fileAccess.exportDocxFile(result.bytes, document.path, document.title)
-        setLastExportPath(savedPath)
         const formulaWarning = result.formulaImageFallbacks + result.formulaTextFallbacks > 0
           ? t.exportDocxSavedWithFormulaFallbacks(result.formulaImageFallbacks, result.formulaTextFallbacks)
           : ''
         const diagramWarning = result.mermaidFallbacks > 0 ? t.exportDocxMermaidFallbacks(result.mermaidFallbacks) : ''
-        setStatusMessage(savedPath
-          ? [formulaWarning || t.exportDocxSaved, diagramWarning].filter(Boolean).join(' ')
-          : t.exportCanceled)
+        if (savedPath) {
+          notify([formulaWarning || t.exportDocxSaved, diagramWarning].filter(Boolean).join(' '),
+            formulaWarning || diagramWarning ? 'warning' : 'success', savedPath)
+        } else notify(t.exportCanceled)
         return
       }
 
@@ -70,23 +63,29 @@ export function useDocumentExport({
         const { exportPreviewImage } = await import('../domain/exportSectionImages')
         if (!imageTarget) throw new Error(t.exportPreviewUnavailable)
         const result = await exportPreviewImage(preview, imageTarget, document, fileAccess, language)
-        setStatusMessage(result ?? t.exportCanceled)
+        if (result) notify(result.message, result.kind, result.path)
+        else notify(t.exportCanceled)
         return
       }
       const { exportPreviewDocument } = await import('../domain/previewDocumentExport')
       const result = await exportPreviewDocument(format, preview, document, fileAccess, language, t)
-      setLastExportPath(result.path)
-      setStatusMessage(result.message)
-    } catch (error) { setStatusMessage(getErrorMessage(error, t.fileOperationFailed)) } finally { finish() }
-  }, [begin, finish, closeMenu, document, fileAccess, language, preparePreview, previewRef, setStatusMessage, t])
+      if (format === 'html' && !result.path) notify(t.exportCanceled)
+      else notify(result.message, result.warnings ? 'warning' : 'success', result.path)
+    } catch (error) {
+      notify(getErrorMessage(error, t.fileOperationFailed), 'error')
+    } finally {
+      busyRef.current = false
+      setExportProgress(null)
+    }
+  }, [closeMenu, document, fileAccess, language, preparePreview, previewRef, notify, t])
 
   return {
     exportDocx: () => runExport('docx'),
     exportHtml: () => runExport('html'),
     exportPdf: () => runExport('pdf'),
     exportSectionImage: (target: PreviewImageTarget) => runExport('image', target),
-    isExporting,
-    lastExportPath,
+    isExporting: exportProgress !== null,
+    exportProgress,
   }
 }
 

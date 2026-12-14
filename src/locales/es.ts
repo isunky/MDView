@@ -240,6 +240,8 @@ export const spanish: Translation = {
   discardDraft: 'Descartar borrador',
   draftBackupFailed: 'No se pudo guardar una copia local del borrador.',
   toastNotification: 'Notificación',
+  dismissToast: 'Cerrar notificación',
+  desktopOpenFailed: 'No se pudo abrir MDView. Comprueba que esté instalada la versión MSI compatible de Windows.',
   unsaved: 'Sin guardar',
   find: 'Buscar',
   readingMenu: 'Lectura',

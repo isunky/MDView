@@ -13,7 +13,6 @@ type UseFileShortcutsOptions = {
   onOpen: () => void | Promise<void>
   onSave: () => Promise<boolean>
   onSaveAs: () => void | Promise<void>
-  onSaveSuccess: () => void
 }
 
 export function useFileShortcuts(options: UseFileShortcutsOptions): ShortcutPlatform {
@@ -52,11 +51,7 @@ export function useFileShortcuts(options: UseFileShortcutsOptions): ShortcutPlat
       return
     }
 
-    void options.onSave().then((saved) => {
-      if (saved) {
-        options.onSaveSuccess()
-      }
-    })
+    void options.onSave()
   })
 
   useEffect(() => {

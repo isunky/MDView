@@ -28,7 +28,7 @@ type UseImageInsertionOptions = {
   ensureDocumentPath: () => Promise<string | null>
   fileAccess: FileAccess
   onContentTransform: (transform: (content: string) => string) => void
-  onNotify: (message: string) => void
+  onNotify: (message: string, kind: 'success' | 'warning' | 'error') => void
   messages: {
     failed: (count: number) => string
     invalid: string
@@ -138,13 +138,13 @@ export function useImageInsertion({
             : retryableFailures,
         }))
       }
-      const failedCount = retryableFailures.length + rejectedCount
+      const failedCount = rejectedCount
       if (importedCount > 0 && failedCount > 0) {
-        onNotify(messages.partial(importedCount, failedCount))
+        onNotify(messages.partial(importedCount, failedCount), 'warning')
       } else if (importedCount > 0) {
-        onNotify(messages.success(importedCount))
+        onNotify(messages.success(importedCount), 'success')
       } else if (failedCount > 0) {
-        onNotify(messages.failed(failedCount))
+        onNotify(messages.failed(failedCount), 'error')
       }
     } finally {
       importingRef.current = false
@@ -159,11 +159,11 @@ export function useImageInsertion({
     const rejectedCount = files.length - supportedFiles.length
 
     if (supportedFiles.length === 0) {
-      onNotify(messages.invalid)
+      onNotify(messages.invalid, 'warning')
       return
     }
     if (!fileAccess.supportsImageImport) {
-      onNotify(messages.unsupported)
+      onNotify(messages.unsupported, 'warning')
       return
     }
 

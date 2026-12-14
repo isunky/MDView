@@ -31,11 +31,11 @@ export async function exportPreviewImage(
   const messages = sectionImageMessages[language]
   const { selection, block } = target
   if (!preview.isConnected || (selection && (selection.collapsed || !preview.contains(selection.commonAncestorContainer)))) {
-    return messages.empty
+    return { message: messages.empty, kind: 'warning', path: null } as const
   }
-  if (!selection && block && !preview.contains(block)) return messages.empty
+  if (!selection && block && !preview.contains(block)) return { message: messages.empty, kind: 'warning', path: null } as const
   const { fragment, headingTitle } = getPreviewImageFragment(preview, target)
-  if (!fragment.textContent?.trim() && !fragment.querySelector('img, svg, hr')) return messages.empty
+  if (!fragment.textContent?.trim() && !fragment.querySelector('img, svg, hr')) return { message: messages.empty, kind: 'warning', path: null } as const
   try {
     const { blob, warnings } = await buildExportSectionImage(fragment, {
       sourcePath: document.path,
@@ -45,9 +45,13 @@ export async function exportPreviewImage(
     const base = createExportDisplayTitle(document.title)
     const file = createSectionImageFile(blob, headingTitle && headingTitle !== base ? `${base} - ${headingTitle}` : base)
     const savedPath = await (fileAccess.exportSectionImageFile ?? saveSectionImageFile)(file)
-    return savedPath ? messages.saved(warnings) : null
+    return savedPath ? {
+      message: messages.saved(warnings), kind: warnings ? 'warning' : 'success', path: savedPath,
+    } as const : null
   } catch (error) {
-    return error instanceof SectionImageLimitError ? messages.tooLarge : messages.failed
+    return error instanceof SectionImageLimitError
+      ? { message: messages.tooLarge, kind: 'warning', path: null } as const
+      : { message: messages.failed, kind: 'error', path: null } as const
   }
 }
 

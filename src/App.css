@@ -511,40 +511,68 @@
   stroke-width: 1.8;
 }
 
-.toast,
-.app-operation-status {
-  max-width: min(280px, calc(100vw - 48px));
-  padding: 10px 14px;
-  border: 1px solid rgba(15, 118, 110, 0.22);
-  border-radius: 8px;
-  color: var(--saved);
-  background: var(--accent-soft);
-  box-shadow: var(--floating-shadow);
-  font: 700 13px/1.2 var(--ui-font);
-}
-
-.toast--app {
+.toast-stack {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
   z-index: 40;
+  inset-inline: 12px;
+  bottom: max(40px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
 }
 
-.app-operation-status {
-  position: fixed;
-  left: 50%;
-  translate: -50% 0;
-  bottom: 48px;
-  z-index: 39;
-  max-width: min(360px, calc(100vw - 48px));
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-
-.app-operation-status.save-error {
-  color: var(--error-text);
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  max-width: min(440px, 100%);
+  min-height: 38px;
+  padding: 8px 13px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-strong);
   background: var(--surface-raised);
-  border-color: var(--error-text);
+  box-shadow: var(--floating-shadow);
+  font: 500 13px/1.5 var(--ui-font);
+  animation: toast-enter 160ms ease-out;
+  transition: opacity 140ms ease;
+}
+
+.toast--app { pointer-events: auto; }
+.toast--leaving { opacity: 0; }
+.toast-message { overflow-wrap: anywhere; min-width: 0; max-height: 20vh; overflow: auto; }
+.toast-icon { color: var(--accent); flex: none; }
+.toast--success .toast-icon { color: var(--saved); }
+.toast--warning .toast-icon { color: var(--dirty); }
+.toast--error .toast-icon { color: var(--error-text); }
+.toast--progress .toast-icon { animation: toast-spin 1s linear infinite; }
+.toast--app:has(button) { gap: 5px; padding: 6px 7px 6px 12px; }
+.toast--app:has(button) .toast-message { margin-inline: 3px; }
+.toast button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  color: var(--control-text);
+  background: transparent;
+  cursor: pointer;
+}
+.toast button:hover { background: var(--control-hover); color: var(--accent); }
+.toast button:focus-visible { outline: 2px solid var(--focus); }
+
+@keyframes toast-enter {
+  from { opacity: 0; transform: translateY(5px); }
+}
+@keyframes toast-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .toast, .toast--progress .toast-icon { animation: none; transition: none; }
 }
 
 .workspace {
@@ -566,8 +594,6 @@
 .document-save-badge.dirty { color: var(--dirty); background: var(--dirty-bg); }
 .document-save-badge.compact { padding: 3px; background: transparent; }
 .save-state-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
-.export-result-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; margin-left: 10px; }
-.export-result-actions button { border: 0; background: transparent; color: var(--accent); cursor: pointer; text-decoration: underline; font: inherit; }
 .recent-file-warning { display: block; margin-top: 3px; color: var(--dirty); font-size: 11px; white-space: normal; line-height: 1.5; }
 .recent-file-remove { width: 28px; height: 28px; border: 0; color: var(--text-muted); background: transparent; cursor: pointer; }
 .recent-file-remove svg { width: 15px; height: 15px; }
@@ -948,20 +974,17 @@
 
 .toast-layer {
   position: absolute;
-  right: 0;
+  inset-inline: 0;
   bottom: 24px;
-  left: 0;
   z-index: 40;
-  grid-column: 2;
-  grid-row: 1;
+  grid-column: -2 / -1;
   display: flex;
   justify-content: center;
   pointer-events: none;
 }
 
-.workspace.outline-open .toast-layer {
-  grid-column: 3;
-}
+.toast--zoom { font-variant-numeric: tabular-nums; font-weight: 600; }
+.app-shell:has(.toast-stack:not(:empty)) .toast-layer { bottom: 50%; }
 
 .outline-panel,
 .editor-panel,
@@ -3632,6 +3655,7 @@
   }
 
   .split-resizer { display: none; }
+  .view-split .toast-layer { grid-row: 2; }
 
   .view-preview .workspace {
     grid-template-columns: minmax(0, 1fr);

@@ -1,3 +1,4 @@
+import type { Notify } from './useTransientToast'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   clearDocumentDraft,
@@ -36,8 +37,8 @@ type UseDocumentControllerOptions = {
   fileOperationFailedMessage: string
   draftBackupFailedMessage: string
   externalFileUpdatedMessage: string
-  externalFileConflictMessage: string
-  externalFileMissingMessage: string
+  notify: Notify
+  savedMessage: string
   externalFileSaveBlockedMessage: string
   onCloseMenu: () => void
   onViewModeChange: (mode: DocumentViewMode) => void
@@ -51,17 +52,20 @@ export function useDocumentController({
   fileOperationFailedMessage,
   draftBackupFailedMessage,
   externalFileUpdatedMessage,
-  externalFileConflictMessage,
-  externalFileMissingMessage,
+  notify,
+  savedMessage,
   externalFileSaveBlockedMessage,
   onCloseMenu,
   onViewModeChange,
 }: UseDocumentControllerOptions) {
   const [markdownDocument, setMarkdownDocument] = useState(createInitialDocument)
-  const [statusMessage, setStatusMessage] = useState<'saved' | 'opened' | string>('saved')
-  const [saveError, setSaveError] = useState<string | null>(null)
   const [recentFiles, setRecentFiles] = useState(loadRecentFiles)
   const [isWelcomeVisible, setIsWelcomeVisible] = useState(true)
+  const [welcomeStatus, setWelcomeStatus] = useState<string | null>(null)
+  const reportOpenError = useCallback((message: string) => {
+    if (isWelcomeVisible) setWelcomeStatus(message)
+    else notify(message, 'error')
+  }, [isWelcomeVisible, notify])
   const [isSaving, setIsSaving] = useState(false)
   const [pendingDraft, setPendingDraft] = useState<RecoverableDraft | null>(loadDocumentDraft)
   const [isStartupResolved, setIsStartupResolved] = useState(false)
@@ -111,7 +115,6 @@ export function useDocumentController({
   }, [])
 
   const startDraftSession = useCallback((id = createDocumentDraftId()) => {
-    setSaveError(null)
     sessionIdRef.current = id
     setDocumentSessionId(id)
     backupFailureNotifiedRef.current = false
@@ -131,7 +134,6 @@ export function useDocumentController({
     setExternalFileState(null)
     setIsWelcomeVisible(false)
     onViewModeChange('preview')
-    setStatusMessage('opened')
     rememberRecentFile(file.path)
     setFailedRecentPaths((paths) => paths.filter((path) => path !== file.path))
   }, [clearCurrentDraft, onViewModeChange, rememberRecentFile, startDraftSession])
@@ -152,9 +154,9 @@ export function useDocumentController({
 
     if (!saved && !backupFailureNotifiedRef.current) {
       backupFailureNotifiedRef.current = true
-      setStatusMessage(draftBackupFailedMessage)
+      notify(draftBackupFailedMessage, 'error')
     }
-  }, [draftBackupFailedMessage, isStartupResolved, pendingDraft])
+  }, [notify, draftBackupFailedMessage, isStartupResolved, pendingDraft])
 
   useEffect(() => {
     let disposed = false
@@ -218,28 +220,25 @@ export function useDocumentController({
 
       if (result.status === 'missing') {
         setExternalFileState({ kind: 'missing', path: result.path })
-        setStatusMessage(externalFileMissingMessage)
       } else if (result.status === 'changed') {
         if (latest.isDirty && latest.content !== result.file.content) {
           setExternalFileState({ kind: 'conflict', file: result.file })
-          setStatusMessage(externalFileConflictMessage)
         } else {
           setMarkdownDocument((document) => replaceDocumentContent(document, result.file.content, result.file.path, result.file.revision))
           clearCurrentDraft()
           setExternalFileState(null)
-          setStatusMessage(externalFileUpdatedMessage)
+          notify(externalFileUpdatedMessage)
         }
       } else {
         setExternalFileState((state) => {
           if (state?.kind !== 'missing') return state
-          setStatusMessage(latest.isDirty ? 'unsaved' : 'saved')
           return null
         })
       }
     } catch {
       // Temporary filesystem failures should not interrupt reading or editing.
     }
-  }, [clearCurrentDraft, externalFileConflictMessage, externalFileMissingMessage, externalFileUpdatedMessage, fileAccess])
+  }, [clearCurrentDraft, notify, externalFileUpdatedMessage, fileAccess])
 
   useExternalFileMonitor({
     enabled: isStartupResolved && fileAccess.supportsNativeFiles,
@@ -293,7 +292,6 @@ export function useDocumentController({
     setIsWelcomeVisible(false)
     setMarkdownDocument(createInitialDocument())
     onViewModeChange('edit')
-    setStatusMessage('saved')
   }, [canDiscardUnsavedChanges, clearCurrentDraft, onCloseMenu, onViewModeChange, startDraftSession])
 
   const handleOpenFile = useCallback(async () => {
@@ -309,9 +307,9 @@ export function useDocumentController({
         loadFile(file, true)
       }
     } catch (error) {
-      setStatusMessage(getErrorMessage(error, fileOperationFailedMessage))
+      reportOpenError(getErrorMessage(error, fileOperationFailedMessage))
     }
-  }, [canDiscardUnsavedChanges, fileAccess, fileOperationFailedMessage, loadFile, onCloseMenu])
+  }, [canDiscardUnsavedChanges, fileAccess, fileOperationFailedMessage, loadFile, onCloseMenu, reportOpenError])
 
   const handleImportedDocument = useCallback((content: string, suggestedFilename: string) => {
     clearCurrentDraft()
@@ -320,7 +318,6 @@ export function useDocumentController({
     setExternalFileState(null)
     setIsWelcomeVisible(false)
     onViewModeChange('preview')
-    setStatusMessage('unsaved')
   }, [clearCurrentDraft, onViewModeChange, startDraftSession])
 
   const handleOpenRecentFile = useCallback(async (path: string) => {
@@ -334,9 +331,9 @@ export function useDocumentController({
       loadFile(await fileAccess.openMarkdownFileAtPath(path), true)
     } catch {
       setFailedRecentPaths((paths) => paths.includes(path) ? paths : [...paths, path])
-      setStatusMessage(recentFileOpenFailedMessage)
+      reportOpenError(recentFileOpenFailedMessage)
     }
-  }, [canDiscardUnsavedChanges, fileAccess, loadFile, onCloseMenu, recentFileOpenFailedMessage])
+  }, [canDiscardUnsavedChanges, fileAccess, loadFile, onCloseMenu, recentFileOpenFailedMessage, reportOpenError])
 
   const openMarkdownLinkFile = useCallback(async (path: string): Promise<boolean> => {
     if (documentRef.current.isDirty && !await canDiscardUnsavedChanges()) {
@@ -347,10 +344,10 @@ export function useDocumentController({
       loadFile(await fileAccess.openMarkdownFileAtPath(path), true)
       return true
     } catch (error) {
-      setStatusMessage(getErrorMessage(error, fileOperationFailedMessage))
+      reportOpenError(getErrorMessage(error, fileOperationFailedMessage))
       return false
     }
-  }, [canDiscardUnsavedChanges, fileAccess, fileOperationFailedMessage, loadFile])
+  }, [canDiscardUnsavedChanges, fileAccess, fileOperationFailedMessage, loadFile, reportOpenError])
 
   const handleLocateRecentFile = useCallback(async (previousPath: string) => {
     if (documentRef.current.isDirty && !await canDiscardUnsavedChanges()) return
@@ -360,8 +357,8 @@ export function useDocumentController({
       if (!file) return
       loadFile(file, true)
       if (file.path !== previousPath) forgetRecentFile(previousPath)
-    } catch { setStatusMessage(recentFileOpenFailedMessage) }
-  }, [canDiscardUnsavedChanges, fileAccess, forgetRecentFile, loadFile, onCloseMenu, recentFileOpenFailedMessage])
+    } catch { reportOpenError(recentFileOpenFailedMessage) }
+  }, [canDiscardUnsavedChanges, fileAccess, forgetRecentFile, loadFile, onCloseMenu, recentFileOpenFailedMessage, reportOpenError])
 
   const saveDocument = useCallback((forceSaveAs = false): Promise<string | null> => {
     const existingOperation = saveOperationRef.current
@@ -384,25 +381,23 @@ export function useDocumentController({
             : await fileAccess.saveMarkdownFile(currentPath, contentToSave)
 
         if (typeof savedResult === 'string') {
-          setSaveError(null)
           clearCurrentDraft()
           setMarkdownDocument((current) => markDocumentSaved(current, savedResult, contentToSave, current.savedRevision))
           setExternalFileState(null)
-          setStatusMessage('saved')
+          notify(savedMessage, 'success')
           if (isSaveAs) rememberRecentFile(savedResult)
           return savedResult
         }
 
         const structuredResult = savedResult as Exclude<typeof savedResult, string | null>
         if (structuredResult && ((isSaveAs && 'revision' in structuredResult) || (!isSaveAs && 'status' in structuredResult && (structuredResult as import('../platform/fileAccess').MarkdownFileSaveResult).status === 'saved'))) {
-          setSaveError(null)
           const completed = structuredResult as { path: string; revision: string }
           const savedPath = completed.path
           const savedRevision = completed.revision
           clearCurrentDraft()
           setMarkdownDocument((current) => markDocumentSaved(current, savedPath, contentToSave, savedRevision))
           setExternalFileState(null)
-          setStatusMessage('saved')
+          notify(savedMessage, 'success')
           if (isSaveAs) {
             rememberRecentFile(savedPath)
           }
@@ -411,14 +406,12 @@ export function useDocumentController({
         if (savedResult && !isSaveAs && 'status' in savedResult) {
           if (savedResult.status === 'conflict') {
             setExternalFileState({ kind: 'conflict', file: savedResult.file })
-            setStatusMessage(externalFileSaveBlockedMessage)
           } else if (savedResult.status === 'missing') {
             setExternalFileState({ kind: 'missing', path: savedResult.path })
-            setStatusMessage(externalFileMissingMessage)
           }
         }
       } catch (error) {
-        setSaveError(getErrorMessage(error, fileOperationFailedMessage))
+        notify(getErrorMessage(error, fileOperationFailedMessage), 'error')
       }
 
       return null
@@ -436,16 +429,16 @@ export function useDocumentController({
       }
     })
     return operation
-  }, [clearCurrentDraft, externalFileMissingMessage, externalFileSaveBlockedMessage, fileAccess, fileOperationFailedMessage, markdownDocument.content, markdownDocument.path, markdownDocument.savedRevision, markdownDocument.title, rememberRecentFile])
+  }, [clearCurrentDraft, notify, savedMessage, fileAccess, fileOperationFailedMessage, markdownDocument.content, markdownDocument.path, markdownDocument.savedRevision, markdownDocument.title, rememberRecentFile])
 
   const handleSaveFile = useCallback(async (): Promise<boolean> => {
     onCloseMenu()
     if (externalFileState) {
-      setStatusMessage(externalFileSaveBlockedMessage)
+      notify(externalFileSaveBlockedMessage, 'warning')
       return false
     }
     return Boolean(await saveDocument())
-  }, [externalFileSaveBlockedMessage, externalFileState, onCloseMenu, saveDocument])
+  }, [notify, externalFileSaveBlockedMessage, externalFileState, onCloseMenu, saveDocument])
 
   const resolveUnsavedChanges = useCallback(async (choice: 'save' | 'discard' | 'cancel') => {
     const resolver = unsavedResolverRef.current
@@ -461,7 +454,6 @@ export function useDocumentController({
     const external = externalFileState.file
     setMarkdownDocument((current) => markDocumentSaved(current, external.path, external.content, external.revision))
     setExternalFileState(null)
-    setStatusMessage('unsaved')
   }, [externalFileState])
 
   const handleReloadDiskVersion = useCallback(() => {
@@ -470,8 +462,8 @@ export function useDocumentController({
     clearCurrentDraft()
     setMarkdownDocument((current) => replaceDocumentContent(current, external.content, external.path, external.revision))
     setExternalFileState(null)
-    setStatusMessage(externalFileUpdatedMessage)
-  }, [clearCurrentDraft, externalFileState, externalFileUpdatedMessage])
+    notify(externalFileUpdatedMessage)
+  }, [clearCurrentDraft, externalFileState, externalFileUpdatedMessage, notify])
 
   const handleSaveFileAs = useCallback(async () => {
     onCloseMenu()
@@ -486,7 +478,6 @@ export function useDocumentController({
     setIsWelcomeVisible(false)
     setMarkdownDocument((current) => {
       const nextDocument = updateDocumentDraft(current, content)
-      setStatusMessage(nextDocument.isDirty ? 'unsaved' : 'saved')
       return nextDocument
     })
   }, [])
@@ -495,7 +486,6 @@ export function useDocumentController({
     setIsWelcomeVisible(false)
     setMarkdownDocument((current) => {
       const nextDocument = updateDocumentDraft(current, transform(current.content))
-      setStatusMessage(nextDocument.isDirty ? 'unsaved' : 'saved')
       return nextDocument
     })
   }, [])
@@ -528,7 +518,6 @@ export function useDocumentController({
     setMarkdownDocument(restoredDocument)
     setIsWelcomeVisible(false)
     onViewModeChange('edit')
-    setStatusMessage(restoredDocument.isDirty ? 'unsaved' : 'saved')
     if (!restoredDocument.isDirty) {
       clearCurrentDraft()
     }
@@ -580,9 +569,7 @@ export function useDocumentController({
     recentFiles,
     restorePendingDraft,
     retryExternalFile: checkCurrentFile,
-    saveError,
-    setStatusMessage,
-    statusMessage,
+    welcomeStatus,
     transformDocumentContent,
   }
 }

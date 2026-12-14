@@ -240,6 +240,8 @@ export const japanese: Translation = {
   discardDraft: '下書きを破棄',
   draftBackupFailed: '下書きをローカルにバックアップできませんでした。',
   toastNotification: '通知',
+  dismissToast: '通知を閉じる',
+  desktopOpenFailed: 'MDView を開けません。対応する Windows MSI 版がインストールされているか確認してください。',
   unsaved: '未保存',
   find: '検索',
   readingMenu: '閲覧',

@@ -240,6 +240,8 @@ export const korean: Translation = {
   discardDraft: '초안 삭제',
   draftBackupFailed: '현재 초안을 로컬에 백업할 수 없습니다.',
   toastNotification: '알림',
+  dismissToast: '알림 닫기',
+  desktopOpenFailed: 'MDView를 열 수 없습니다. 지원되는 Windows MSI 버전이 설치되어 있는지 확인하세요.',
   unsaved: '저장되지 않음',
   find: '찾기',
   readingMenu: '읽기',

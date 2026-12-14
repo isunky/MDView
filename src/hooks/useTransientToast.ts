@@ -1,35 +1,31 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
-export type ToastPlacement = 'app' | 'preview'
+export type ToastKind = 'success' | 'info' | 'warning' | 'error'
+export type Notify = (message: string, kind?: ToastKind, path?: string | null) => void
 
-export type TransientToast = {
-  message: string
-  placement: ToastPlacement
-} | null
+type Notice = { id: number; message: string; kind: ToastKind; path?: string | null }
 
-export function useTransientToast(duration = 1800) {
-  const [toast, setToast] = useState<TransientToast>(null)
+export function useTransientToast() {
+  const sequence = useRef(0)
+  const [toasts, setToasts] = useState<Notice[]>([])
+  const [zoom, setZoom] = useState<{ id: number; message: string } | null>(null)
 
-  useEffect(() => {
-    if (!toast) {
-      return
-    }
-
-    const timeoutId = window.setTimeout(() => setToast(null), duration)
-    return () => window.clearTimeout(timeoutId)
-  }, [duration, toast])
-
-  const showAppToast = useCallback((message: string) => {
-    setToast({ message, placement: 'app' })
+  const showAppToast = useCallback<Notify>((message, kind = 'info', path) => {
+    const next = { id: ++sequence.current, message, kind, path }
+    setToasts((current) => [
+      ...current.filter((item) => item.message !== message || item.path !== path || item.kind !== kind),
+      next,
+    ].slice(-3))
   }, [])
 
   const showPreviewToast = useCallback((message: string) => {
-    setToast({ message, placement: 'preview' })
+    setZoom({ id: ++sequence.current, message })
   }, [])
 
-  return {
-    showAppToast,
-    showPreviewToast,
-    toast,
-  }
+  const dismissToast = useCallback((id: number) => {
+    setToasts((current) => current.filter((item) => item.id !== id))
+    setZoom((current) => current?.id === id ? null : current)
+  }, [])
+
+  return { showAppToast, showPreviewToast, toasts, zoom, dismissToast }
 }

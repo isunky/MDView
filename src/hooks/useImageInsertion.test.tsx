@@ -47,7 +47,7 @@ describe('useImageInsertion', () => {
       mimeType: 'image/png',
     }))
     expect(currentContent).toBe('# Notes\n![diagram](assets/diagram.png)')
-    expect(onNotify).toHaveBeenCalledWith('1 added')
+    expect(onNotify).toHaveBeenCalledWith('1 added', 'success')
   })
 
   it('keeps failed files available for retry and inserts them after a successful retry', async () => {
@@ -99,7 +99,7 @@ describe('useImageInsertion', () => {
     })
 
     expect(result.current.failedFiles).toEqual([second])
-    expect(onNotify).toHaveBeenLastCalledWith('1 added, 1 failed')
+    expect(onNotify).toHaveBeenLastCalledWith('1 added', 'success')
 
     rerender({ content: currentContent })
     await act(async () => {

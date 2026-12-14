@@ -16,7 +16,7 @@ describe('export workflow', () => {
     const { result } = renderHook(() => useDocumentExport({
       closeMenu: vi.fn(), document: { content: '# Content', path: null, title: 'test.md' },
       fileAccess: { exportHtmlFile: vi.fn(async () => null) } as unknown as FileAccess,
-      language, previewRef: { current: document.createElement('article') }, setStatusMessage: vi.fn(), t,
+      language, previewRef: { current: document.createElement('article') }, notify: vi.fn(), t,
     }))
     await act(async () => { await result.current.exportHtml() })
     expect(buildExportHtml).toHaveBeenLastCalledWith(expect.objectContaining({ lang: language }))
@@ -30,7 +30,7 @@ describe('export workflow', () => {
     const { result } = renderHook(() => useDocumentExport({
       closeMenu: vi.fn(), preparePreview, document: { content: '# Content', path: null, title: 'test.md' },
       fileAccess: { exportHtmlFile, printExportHtml } as unknown as FileAccess,
-      language: 'en', previewRef: { current: document.createElement('article') }, setStatusMessage: vi.fn(), t: translations.en,
+      language: 'en', previewRef: { current: document.createElement('article') }, notify: vi.fn(), t: translations.en,
     }))
     let operation!: Promise<void>
     await act(async () => {
@@ -54,18 +54,19 @@ describe('export workflow', () => {
     })
     const path = saved ? '/tmp/diagram.docx' : null
     const exportDocxFile = vi.fn(async () => path)
-    const setStatusMessage = vi.fn()
+    const notify = vi.fn()
     const t = translations.en
     const { result } = renderHook(() => useDocumentExport({
       closeMenu: vi.fn(), document: { content: '```mermaid\nflowchart LR\nA-->B\n```', path: null, title: 'diagram.md' },
       fileAccess: { exportDocxFile } as unknown as FileAccess,
-      language: 'en', previewRef: { current: null }, setStatusMessage, t,
+      language: 'en', previewRef: { current: null }, notify, t,
     }))
     await act(async () => { await result.current.exportDocx() })
     expect(exportDocxFile).toHaveBeenCalledWith(bytes, null, 'diagram.md')
-    expect(result.current.lastExportPath).toBe(path)
-    expect(setStatusMessage).toHaveBeenLastCalledWith(saved
-      ? `${t.exportDocxSavedWithFormulaFallbacks(1, 0)} ${t.exportDocxMermaidFallbacks(2)}`
-      : t.exportCanceled)
+    expect(result.current.exportProgress).toBeNull()
+    if (saved) {
+      expect(notify).toHaveBeenLastCalledWith(
+        `${t.exportDocxSavedWithFormulaFallbacks(1, 0)} ${t.exportDocxMermaidFallbacks(2)}`, 'warning', path)
+    } else expect(notify).toHaveBeenLastCalledWith(t.exportCanceled)
   })
 })

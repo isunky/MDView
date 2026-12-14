@@ -12,7 +12,7 @@ import {
   useState,
   type CSSProperties,
 } from 'react'
-import { PanelLeftOpen } from 'lucide-react'
+import { FileOutput, FolderOpen, PanelLeftOpen } from 'lucide-react'
 import './App.css'
 import { SplitScrollControl } from './components/workspace/SplitScrollControl'
 import { Toast } from './components/shell/Toast'
@@ -131,7 +131,7 @@ function AppWorkspace({
   const {
     showAppToast,
     showPreviewToast,
-    toast,
+    toasts, zoom, dismissToast,
   } = useTransientToast()
   const {
     failedRecentPaths,
@@ -162,16 +162,14 @@ function AppWorkspace({
     discardPendingDraft,
     documentSessionId,
     externalFileState,
-    saveError,
-    setStatusMessage,
-    statusMessage,
+    welcomeStatus,
     transformDocumentContent,
   } = useDocumentController({
     fileAccess,
     draftBackupFailedMessage: t.draftBackupFailed,
     externalFileUpdatedMessage: t.externalFileUpdated,
-    externalFileConflictMessage: t.externalFileConflict,
-    externalFileMissingMessage: t.externalFileMissing,
+    notify: showAppToast,
+    savedMessage: t.saved,
     externalFileSaveBlockedMessage: t.externalFileSaveBlocked,
     recentFileOpenFailedMessage: t.recentFileOpenFailed,
     fileOperationFailedMessage: t.fileOperationFailed,
@@ -237,14 +235,14 @@ function AppWorkspace({
       if (imported) {
         handleImportedDocument(imported.content, imported.suggestedFilename)
         setIsDocxImportOpen(false)
-        setStatusMessage(t.docxImportSuccess)
+        showAppToast(t.docxImportSuccess, 'success')
       }
     } catch (error) {
       setDocxImportStatus({ state: 'componentsBroken', canInstallPython: false, message: getErrorMessage(error) })
     } finally {
       setDocxImportPhase('idle')
     }
-  }, [canDiscardUnsavedChanges, fileAccess.docxImport, handleImportedDocument, setStatusMessage, t.docxImportSuccess])
+  }, [canDiscardUnsavedChanges, fileAccess.docxImport, handleImportedDocument, showAppToast, t.docxImportSuccess])
   const handleNewDocumentWithPreviewPreload = useCallback(() => {
     preloadMarkdownPreview()
     return handleNewDocument()
@@ -281,7 +279,6 @@ function AppWorkspace({
     onOpen: handleOpenFileWithPreviewPreload,
     onSave: handleSaveFile,
     onSaveAs: handleSaveFileAs,
-    onSaveSuccess: () => showAppToast(t.saved),
   })
   const {
     freezePreview,
@@ -407,40 +404,40 @@ function AppWorkspace({
       if (!selection) prepareExportPreview()
       const preview = previewRef.current
       if (!preview) {
-        showAppToast(t.copyFormattedFailed)
+        showAppToast(t.copyFormattedFailed, 'error')
         return
       }
       if (selection && (selection.collapsed || !preview.contains(selection.commonAncestorContainer))) {
-        showAppToast(t.copyFormattedEmpty)
+        showAppToast(t.copyFormattedEmpty, 'warning')
         return
       }
       const payload = buildFormattedClipboardContent(preview, selection)
       if (!payload.text && (format === 'plain' || !payload.html.includes('<img '))) {
-        showAppToast(t.copyFormattedEmpty)
+        showAppToast(t.copyFormattedEmpty, 'warning')
         return
       }
       if (format === 'plain') {
         await writePlainClipboard(payload.text)
-        showAppToast(t.copyPlainSuccess)
+        showAppToast(t.copyPlainSuccess, 'success')
       } else {
         await writeFormattedClipboard(payload)
-        showAppToast(t.copyFormattedSuccess)
+        showAppToast(t.copyFormattedSuccess, 'success')
       }
     } catch {
-      showAppToast(t.copyFormattedFailed)
+      showAppToast(t.copyFormattedFailed, 'error')
     }
   }, [prepareExportPreview, showAppToast, t])
 
   const { exportDocx: handleExportDocx, exportHtml: handleExportHtml, exportPdf: handleExportPdf,
     exportSectionImage: handleExportSectionImage,
-    isExporting, lastExportPath } = useDocumentExport({
+    isExporting, exportProgress } = useDocumentExport({
     closeMenu,
     preparePreview: prepareExportPreview,
     document: markdownDocument,
     fileAccess,
     language,
     previewRef,
-    setStatusMessage,
+    notify: showAppToast,
     t,
   })
 
@@ -448,7 +445,7 @@ function AppWorkspace({
     try {
       await fileAccess.revealFileInFolder(path)
     } catch (error) {
-      setStatusMessage(getErrorMessage(error))
+      showAppToast(getErrorMessage(error), 'error')
     }
   }
 
@@ -476,7 +473,7 @@ function AppWorkspace({
 
   async function handleInstallUpdate() {
     if (markdownDocument.isDirty) {
-      showAppToast(t.updateSaveFirst)
+      showAppToast(t.updateSaveFirst, 'warning')
       return
     }
 
@@ -500,7 +497,7 @@ function AppWorkspace({
   const openDefaultApps = distribution === 'windows-packaged' && appUpdateClient.openDefaultApps
   const handleDefaultApps = openDefaultApps ? () => {
     closeMenu()
-    void openDefaultApps().catch(() => showAppToast(t.defaultAppsFallback))
+    void openDefaultApps().catch(() => showAppToast(t.defaultAppsFallback, 'error'))
   } : undefined
   const newTitle = withShortcutTitle(t.createNewLabel, { key: 'n' }, shortcutPlatform)
   const openTitle = withShortcutTitle(t.openLabel, { key: 'o' }, shortcutPlatform)
@@ -512,15 +509,9 @@ function AppWorkspace({
     [markdownDocument.content],
   )
 
-  const welcomeStatus = !['saved', 'opened', 'unsaved'].includes(statusMessage)
-    ? statusMessage
-    : null
-  const operationStatus = !['saved', 'opened', 'unsaved'].includes(statusMessage)
-    ? statusMessage
-    : null
-  const visibleOperationStatus = imageImportProgress
-    ? t.imageImportProgress(imageImportProgress.completed, imageImportProgress.total)
-    : operationStatus
+  function openResult(path: string, folder: boolean) {
+    void fileAccess.openExportResult?.(path, folder).catch((error) => showAppToast(getErrorMessage(error), 'error'))
+  }
 
   return (
     <main
@@ -557,7 +548,7 @@ function AppWorkspace({
         showDesktopDownload={showDesktopDownload}
         onOpenInDesktop={openInDesktop && (() => {
           void openInDesktop(markdownDocument.content).catch(() => {
-            showAppToast(language === 'zh' ? '无法在桌面打开，请确认已安装支持此功能的 Windows MSI 版。' : 'Could not open in MDView. Check that the Windows MSI version is installed.')
+            showAppToast(t.desktopOpenFailed, 'error')
           })
         })}
         t={t}
@@ -565,7 +556,7 @@ function AppWorkspace({
         updatePhase={updatePhase}
         viewMode={viewMode}
         windowFrame={windowFrame}
-        onWindowPinError={() => showAppToast(t.windowPinFailed)}
+        onWindowPinError={() => showAppToast(t.windowPinFailed, 'error')}
         onAbout={handleOpenAboutFromAppMenu}
         onShortcuts={() => {
           closeMenu()
@@ -794,25 +785,36 @@ function AppWorkspace({
             />
           </Suspense>
         </section>
+        {zoom && (
+          <Toast key={zoom.id} id={zoom.id} label={t.toastNotification} placement="preview"
+            showPreviewLayer={viewMode !== 'edit'} onDismiss={dismissToast}>
+            {zoom.message}
+          </Toast>
+        )}
       </section>
       </>}
-      {toast ? (
-        <Toast
-          label={t.toastNotification}
-          placement={toast.placement}
-          showPreviewLayer={viewMode !== 'edit'}
-        >
-          {toast.message}
-        </Toast>
-      ) : null}
-      {!isWelcomeVisible && (saveError || visibleOperationStatus) ? (
-        <div className={`app-operation-status${saveError ? ' save-error' : ''}`} role={saveError ? 'alert' : 'status'}>{saveError || visibleOperationStatus}
-          {!saveError && lastExportPath && fileAccess.openExportResult ? <span className="export-result-actions">
-            <button type="button" onClick={() => void fileAccess.openExportResult!(lastExportPath, false).catch((error) => setStatusMessage(getErrorMessage(error)))}>{t.openExportFile}</button>
-            <button type="button" onClick={() => void fileAccess.openExportResult!(lastExportPath, true).catch((error) => setStatusMessage(getErrorMessage(error)))}>{t.openExportFolder}</button>
-          </span> : null}
-        </div>
-      ) : null}
+      <div className="toast-stack">
+        {exportProgress && <Toast label={t.toastNotification} kind="progress">{exportProgress}</Toast>}
+        {imageImportProgress && <Toast label={t.toastNotification} kind="progress">
+          {t.imageImportProgress(imageImportProgress.completed, imageImportProgress.total)}
+        </Toast>}
+        {toasts.map(({ id, message, kind, path }) => (
+          <Toast key={id} id={id} kind={kind} label={t.toastNotification} onDismiss={dismissToast}
+            closeLabel={kind === 'error' || kind === 'warning' || path ? t.dismissToast : undefined}
+            actions={path && fileAccess.openExportResult ? (
+              <>
+                <button type="button" title={t.openExportFile} aria-label={t.openExportFile} onClick={() => openResult(path, false)}>
+                  <FileOutput size={16} />
+                </button>
+                <button type="button" title={t.openExportFolder} aria-label={t.openExportFolder} onClick={() => openResult(path, true)}>
+                  <FolderOpen size={16} />
+                </button>
+              </>
+            ) : null}>
+            {message}
+          </Toast>
+        ))}
+      </div>
       <AppDialogs
         availableUpdate={availableUpdate}
         distribution={distribution}

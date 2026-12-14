@@ -28,9 +28,9 @@ export async function exportPreviewDocument(
   const warnings = content.unresolvedResources.length
   if (format === 'pdf') {
     await fileAccess.printExportHtml(html, document.title)
-    return { path: null, message: warnings ? t.printDialogOpenedWithWarnings(warnings) : t.printDialogOpened }
+    return { path: null, warnings, message: warnings ? t.printDialogOpenedWithWarnings(warnings) : t.printDialogOpened }
   }
   const path = await fileAccess.exportHtmlFile(html, document.path, document.title)
   const message = path ? (warnings ? t.exportHtmlSavedWithWarnings(warnings) : t.exportHtmlSaved) : t.exportCanceled
-  return { path, message }
+  return { path, warnings, message }
 }

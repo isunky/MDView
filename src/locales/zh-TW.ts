@@ -392,6 +392,8 @@ export const traditionalChinese: Translation = {
     discardDraft: '放棄草稿',
     draftBackupFailed: '無法在本地備份當前草稿。',
     toastNotification: '通知',
+    dismissToast: '關閉通知',
+    desktopOpenFailed: '無法在桌面開啟，請確認已安裝支援此功能的 Windows MSI 版。',
     unsaved: '未儲存',
     find: '查詢',
     readingMenu: '閱讀',
