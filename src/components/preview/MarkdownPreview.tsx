@@ -178,7 +178,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({
     })
     return actions
   }
-  const [tableView, setTableView] = useState<{ rows: string[][]; headers: number; context: typeof context } | null>(null)
+  const [tableView, setTableView] = useState<{ rows: string[][]; headers: number; sourceTable: HTMLTableElement; context: typeof context } | null>(null)
   const contextRef = useRef(context)
   useLayoutEffect(() => { contextRef.current = context }, [context])
   const footnoteInstanceId = useId().replace(/[^\w-]/g, '')
@@ -299,7 +299,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({
         <button type="button" className="table-expand" aria-label={labels.viewTable} title={labels.viewTable}
           onClick={event => {
             const table = event.currentTarget.nextElementSibling?.querySelector('table')
-            if (table) setTableView({ rows: readTableRows(table), headers: table.tHead?.rows.length ?? 0, context: contextRef.current })
+            if (table) setTableView({ rows: readTableRows(table), headers: table.tHead?.rows.length ?? 0, sourceTable: table, context: contextRef.current })
           }}>
           <Maximize2 size={15} aria-hidden="true" />
         </button>
@@ -442,7 +442,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({
         remarkRehypeOptions={remarkRehypeOptions}
       />
     </article>
-      {tableView?.context === context && <TableViewer rows={tableView.rows} headers={tableView.headers}
+      {tableView?.context === context && <TableViewer rows={tableView.rows} headers={tableView.headers} sourceTable={tableView.sourceTable}
         labels={labels} onClose={() => setTableView(null)} />}
       {activePreviewMenu ? <PreviewContextMenu x={activePreviewMenu.x} y={activePreviewMenu.y}
         label={labels.previewContextMenu} onClose={closePreviewMenu}

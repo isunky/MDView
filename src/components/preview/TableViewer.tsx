@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, ClipboardCopy, Table2, X } from 'lucide-react'
-import { tableToTsv } from '../../domain/tableClipboard'
+import { tableToExcelHtml, tableToTsv } from '../../domain/tableClipboard'
 import { useDialogFocus } from '../../hooks/useDialogFocus'
-import { writePlainClipboard } from '../../platform/formattedClipboard'
+import { writeFormattedClipboard, writePlainClipboard } from '../../platform/formattedClipboard'
 import type { MarkdownPreviewLabels } from './previewTypes'
 
-export function TableViewer({ rows, headers, labels, onClose }: {
+export function TableViewer({ rows, headers, sourceTable, labels, onClose }: {
   rows: string[][]
   headers: number
+  sourceTable: HTMLTableElement
   labels: MarkdownPreviewLabels
   onClose: () => void
 }) {
@@ -18,7 +19,12 @@ export function TableViewer({ rows, headers, labels, onClose }: {
   useEffect(() => () => window.clearTimeout(timer.current), [])
   async function copy() {
     try {
-      await writePlainClipboard(tableToTsv(rows))
+      const text = tableToTsv(rows)
+      try {
+        await writeFormattedClipboard({ html: tableToExcelHtml(sourceTable), text })
+      } catch {
+        await writePlainClipboard(text)
+      }
       setResult('success')
     } catch {
       setResult('error')
