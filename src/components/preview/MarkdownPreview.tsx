@@ -31,9 +31,11 @@ import {
   getMermaidChart,
   getReactNodeText,
   isHexColorValue,
-  MarkdownTable,
   renderColorPreviews,
 } from './previewRenderers'
+import { Maximize2 } from 'lucide-react'
+import { readTableRows } from '../../domain/tableClipboard'
+import { TableViewer } from './TableViewer'
 import { previewSourceOffset } from './previewSourceOffset'
 import type { MarkdownPreviewLabels } from './previewTypes'
 import { containsMarkdownMath } from '../../domain/markdownMath'
@@ -176,6 +178,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({
     })
     return actions
   }
+  const [tableView, setTableView] = useState<{ rows: string[][]; headers: number; context: typeof context } | null>(null)
   const contextRef = useRef(context)
   useLayoutEffect(() => { contextRef.current = context }, [context])
   const footnoteInstanceId = useId().replace(/[^\w-]/g, '')
@@ -292,7 +295,16 @@ export const MarkdownPreview = memo(function MarkdownPreview({
     },
     table({ children, node, ...props }) {
       void node
-      return <MarkdownTable {...props}>{children}</MarkdownTable>
+      return <div className="table-container">
+        <button type="button" className="table-expand" aria-label={labels.viewTable} title={labels.viewTable}
+          onClick={event => {
+            const table = event.currentTarget.nextElementSibling?.querySelector('table')
+            if (table) setTableView({ rows: readTableRows(table), headers: table.tHead?.rows.length ?? 0, context: contextRef.current })
+          }}>
+          <Maximize2 size={15} aria-hidden="true" />
+        </button>
+        <div className="table-scroll" role="region" tabIndex={0}><table {...props}>{children}</table></div>
+      </div>
     },
     p({ children, node, ...props }) { void node; return <p {...props}>{renderColorPreviews(children)}</p> },
     li({ children, node, ...props }) { void node; return <li {...props}>{renderColorPreviews(children)}</li> },
@@ -430,6 +442,8 @@ export const MarkdownPreview = memo(function MarkdownPreview({
         remarkRehypeOptions={remarkRehypeOptions}
       />
     </article>
+      {tableView?.context === context && <TableViewer rows={tableView.rows} headers={tableView.headers}
+        labels={labels} onClose={() => setTableView(null)} />}
       {activePreviewMenu ? <PreviewContextMenu x={activePreviewMenu.x} y={activePreviewMenu.y}
         label={labels.previewContextMenu} onClose={closePreviewMenu}
         actions={getPreviewActions(activePreviewMenu.target, () => closePreviewMenu(true), activePreviewMenu.offset)} /> : null}
@@ -476,6 +490,7 @@ const defaultPreviewLabels: MarkdownPreviewLabels = {
   footnoteReturn: (number, occurrence) => `Back to reference ${number}${occurrence > 1 ? `-${occurrence}` : ''}`,
   copyCode: 'Copy',
   copiedCode: 'Copied',
+  viewTable: 'View table', copyExcel: 'Copy to Excel', closeTable: 'Close table', tableCopyFailed: 'Copy failed',
   plainCodeBlock: 'Code block',
   codeBlock: (language) => `${language} code block`,
   mermaidDiagram: 'Mermaid diagram',

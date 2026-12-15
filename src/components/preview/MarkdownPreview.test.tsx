@@ -152,6 +152,18 @@ describe('MarkdownPreview', () => {
     expect(container.querySelector('pre')).toHaveTextContent('[!CAUTION]')
   })
 
+  it('opens a standalone table and returns to the original on Escape', () => {
+    render(<MarkdownPreview content={'| A | B |\n|---|---|\n| **data** | |'} />)
+    const table = screen.getByRole('table')
+    fireEvent.click(screen.getByRole('button', { name: 'View table' }))
+    const dialog = within(screen.getByRole('dialog'))
+    expect(dialog.getAllByRole('columnheader')).toHaveLength(2)
+    expect(dialog.getByText('data')).toBeInTheDocument()
+    fireEvent.keyDown(dialog.getByText('Copy to Excel'), { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('table')).toBe(table)
+  })
+
   it('navigates the preview context menu by keyboard and restores focus on Escape', () => {
     const onCopyImage = vi.fn()
     const onExportSectionImage = vi.fn()

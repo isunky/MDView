@@ -78,6 +78,7 @@ export async function createLightExportContent(
   previewClone.querySelectorAll<HTMLElement>('.search-match').forEach((match) => {
     match.replaceWith(...Array.from(match.childNodes))
   })
+  previewClone.querySelectorAll('.table-expand').forEach(button => button.remove())
   previewClone.querySelectorAll('a[data-footnote-ref]').forEach((link) => {
     for (const attribute of ['aria-haspopup', 'aria-expanded', 'aria-controls']) link.removeAttribute(attribute)
   })

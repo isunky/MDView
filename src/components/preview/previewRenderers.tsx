@@ -1,9 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { Fragment, type ComponentProps, type ReactElement, type ReactNode } from 'react'
-
-export function MarkdownTable({ children, ...props }: ComponentProps<'table'>) {
-  return <div className="table-scroll" role="region" tabIndex={0}><table {...props}>{children}</table></div>
-}
+import { Fragment, type ReactElement, type ReactNode } from 'react'
 
 export function renderColorPreviews(children: ReactNode): ReactNode {
   if (typeof children === 'string') return renderTextWithColorPreviews(children)

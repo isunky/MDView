@@ -2810,7 +2810,7 @@
 .markdown-preview ul,
 .markdown-preview ol,
 .markdown-preview blockquote,
-.markdown-preview .table-scroll,
+.markdown-preview .table-container,
 .markdown-preview .code-block,
 .markdown-preview .markdown-image,
 .markdown-preview .mermaid-diagram,
@@ -2903,6 +2903,85 @@
 
 .markdown-preview .github-alert-title strong { color: inherit; }
 .github-alert-title svg { width: 1em; height: 1em; flex: none; }
+
+.table-container { position: relative; }
+.table-expand, .table-view button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-raised);
+  color: var(--control-text);
+  font: 600 13px/1.4 var(--ui-font);
+  cursor: pointer;
+}
+.table-expand {
+  position: absolute;
+  right: 10px;
+  top: -14px;
+  z-index: 1;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 8%);
+}
+@media (hover: hover) {
+  .table-container:not(:hover, :focus-within) > .table-expand { opacity: 0; }
+}
+.table-expand:hover, .table-view button:hover { background: var(--accent-soft); color: var(--accent); }
+.table-view-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  background: rgb(12 16 20 / 42%);
+}
+.table-view {
+  width: 94vw;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--preview-paper);
+  color: var(--prose);
+  box-shadow: var(--floating-shadow);
+}
+.table-view header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  color: var(--text-strong);
+  font: 15px var(--ui-font);
+  border-bottom: 1px solid var(--border);
+}
+.table-view header > svg { color: var(--accent); flex: none; }
+.table-view header strong { flex: 1; }
+.table-view header button:first-of-type { padding-inline: 12px; color: var(--accent); background: var(--accent-soft); }
+.table-view-scroll { overflow: auto; overscroll-behavior: contain; }
+.table-view table {
+  width: max-content;
+  min-width: 100%;
+  border-spacing: 0;
+  font: 15px/1.6 var(--reader-font-family);
+  font-variant-numeric: tabular-nums;
+}
+.table-view thead { position: sticky; top: 0; background: var(--table-head); color: var(--text-strong); }
+.table-view :is(th, td) {
+  max-width: min(480px, 70vw);
+  padding: 11px 17px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.table-view tbody tr:nth-child(even) { background: var(--table-row-alt); }
+.table-view tbody tr:hover { background: var(--control-hover); }
 
 .table-scroll {
   overflow: auto;

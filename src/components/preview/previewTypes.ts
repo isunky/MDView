@@ -14,6 +14,10 @@ export type MarkdownPreviewLabels = {
   footnoteClose: string
   footnoteReturn: (number: number, occurrence: number) => string
   copyCode: string
+  viewTable: string
+  closeTable: string
+  copyExcel: string
+  tableCopyFailed: string
   copiedCode: string
   plainCodeBlock: string
   codeBlock: (language: string) => string
