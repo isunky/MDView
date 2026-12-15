@@ -164,6 +164,35 @@ describe('MarkdownPreview', () => {
     expect(screen.getByRole('table')).toBe(table)
   })
 
+  it('folds a chapter and its subsections without folding peers or endnotes', () => {
+    const content = 'Intro[^a]\n\n## First\n\nOverview\n\n### Detail\n\nBody\n\n## Next\n\nPeer\n\n[^a]: Endnote'
+    const { rerender } = render(<MarkdownPreview content={content} documentKey="one" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse chapter: Detail' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse chapter: First' }))
+    expect(screen.getByRole('heading', { name: 'First' })).not.toHaveAttribute('data-mdview-fold-hidden')
+    expect(screen.getByText('Overview')).toHaveAttribute('data-mdview-fold-hidden')
+    expect(screen.getByText('Detail').closest('h3')).toHaveAttribute('data-mdview-fold-hidden')
+    expect(screen.getByText('Peer')).not.toHaveAttribute('data-mdview-fold-hidden')
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse chapter: Next' }))
+    expect(screen.getByText('Endnote').closest('section')).not.toHaveAttribute('data-mdview-fold-hidden')
+    fireEvent.click(screen.getByRole('button', { name: 'Expand chapter: First' }))
+    expect(screen.getByText('Overview')).not.toHaveAttribute('data-mdview-fold-hidden')
+    expect(screen.getByText('Body')).toHaveAttribute('data-mdview-fold-hidden')
+    rerender(<MarkdownPreview content={content} documentKey="two" />)
+    expect(screen.getByText('Body')).not.toHaveAttribute('data-mdview-fold-hidden')
+  })
+
+  it('reveals a folded chapter when following a link or finding a match', () => {
+    const content = '[Visit](#detail)\n\n## First\n\n### Detail\n\nHidden phrase'
+    const { rerender } = render(<MarkdownPreview content={content} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse chapter: First' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Visit' }))
+    expect(screen.getByText('Hidden phrase')).not.toHaveAttribute('data-mdview-fold-hidden')
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse chapter: Detail' }))
+    rerender(<MarkdownPreview content={content} searchQuery="Hidden" />)
+    expect(screen.getByText('Hidden').closest('p')).not.toHaveAttribute('data-mdview-fold-hidden')
+  })
+
   it('navigates the preview context menu by keyboard and restores focus on Escape', () => {
     const onCopyImage = vi.fn()
     const onExportSectionImage = vi.fn()
@@ -307,21 +336,33 @@ describe('MarkdownPreview', () => {
     expect(screen.getByText('Data URL').closest('a')).not.toHaveAttribute('href')
   })
 
-  it('copies fenced code blocks from the preview', async () => {
+  it('toggles wrapping per code block and copies the same code in either mode', async () => {
     const writeText = vi.fn(async () => undefined)
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { writeText },
     })
 
-    render(<MarkdownPreview content={['```ts', 'const ready = true', '```'].join('\n')} />)
+    const code = 'const ready = true\n\tconsole.log(ready)  \n\n'
+    const { container } = render(<MarkdownPreview content={['```ts', code, '```', '', '```', 'Other', '```'].join('\n')} />)
+    const [first, second] = container.querySelectorAll('.code-block')
+    const actions = within(first as HTMLElement)
+    const wrap = actions.getByRole('button', { name: 'Wrap code lines' })
+    expect(wrap).toHaveAttribute('aria-pressed', 'false')
+    expect(first.querySelector('pre')).toHaveAttribute('tabindex', '0')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
+    fireEvent.click(wrap)
+    expect(wrap).toHaveAttribute('aria-pressed', 'true')
+    expect(first).toHaveAttribute('data-mdview-code-wrap')
+    expect(second).not.toHaveAttribute('data-mdview-code-wrap')
+    expect(first.querySelector('pre')).not.toHaveAttribute('tabindex')
+    fireEvent.click(actions.getByRole('button', { name: 'Copy' }))
 
-    await waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith('const ready = true')
-    })
-    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument()
+    const copied = await actions.findByRole('button', { name: 'Copied' })
+    fireEvent.click(wrap)
+    expect(first).not.toHaveAttribute('data-mdview-code-wrap')
+    fireEvent.click(copied)
+    await waitFor(() => expect(writeText.mock.calls).toEqual([[code], [code]]))
   })
 
   it('adds stable ids to rendered headings', () => {

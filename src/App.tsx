@@ -832,6 +832,7 @@ function AppWorkspace({
           <Suspense fallback={<PreviewLoading label={t.previewLoading} />}>
             <LazyMarkdownPreview
               content={previewContent}
+              documentKey={documentSessionId}
               theme={effectiveTheme}
               previewRef={previewRef}
               sourcePath={markdownDocument.path}

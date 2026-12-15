@@ -1,4 +1,5 @@
 import { clonePreviewSelection } from './previewSelection'
+import { foldedChapterContent } from './previewChapterFolds'
 
 const heading = /^H([1-6])$/
 
@@ -17,7 +18,7 @@ export function getPreviewImageFragment(preview: HTMLElement, { selection, block
   const targetIndex = block ? blocks.indexOf(block) : -1
   let start = -1
   for (const [index, element] of blocks.entries()) {
-    if (!heading.test(element.tagName)) continue
+    if (!heading.test(element.tagName) || element.matches(foldedChapterContent)) continue
     if (targetIndex >= 0 ? index > targetIndex : element.getBoundingClientRect().top > readingLine) break
     start = index
   }

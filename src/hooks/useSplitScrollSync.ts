@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import type { MarkdownEditorHandle } from '../components/editor/MarkdownEditor'
 import { measureEditorLinePositions } from '../domain/editorLinePositions'
+import { foldedChapterContent } from '../domain/previewChapterFolds'
 import {
   getScrollMaximum,
   mapEditorScrollToPreview,
@@ -75,7 +76,7 @@ export function useSplitScrollSync({
     const previewMaximum = getScrollMaximum(previewPanel)
     const elements = Array.from(
       preview.querySelectorAll<HTMLElement>('[data-mdview-source-start]'),
-    )
+    ).filter(element => !element.closest(foldedChapterContent))
     const startLines = new Set(elements.map(element => Number(element.dataset.mdviewSourceStart)))
     const rawAnchors = elements.flatMap((element) => {
       const sourceLine = Number(element.dataset.mdviewSourceStart)

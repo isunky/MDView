@@ -79,6 +79,16 @@ export async function createLightExportContent(
     match.replaceWith(...Array.from(match.childNodes))
   })
   previewClone.querySelectorAll('.table-expand').forEach(button => button.remove())
+  previewClone.querySelectorAll('.chapter-fold-button').forEach(button => button.remove())
+  previewClone.querySelectorAll('.code-wrap-toggle').forEach(button => button.remove())
+  previewClone.querySelectorAll('[data-mdview-code-wrap]').forEach(block => block.removeAttribute('data-mdview-code-wrap'))
+  previewClone.querySelectorAll('.code-block > pre[tabindex]').forEach(block => block.removeAttribute('tabindex'))
+  previewClone.querySelectorAll('[data-mdview-chapter]').forEach((heading) => {
+    heading.removeAttribute('data-mdview-chapter')
+    heading.removeAttribute('aria-labelledby')
+  })
+  previewClone.querySelectorAll('[data-mdview-chapter-title]').forEach((title) => title.replaceWith(...title.childNodes))
+  previewClone.querySelectorAll('[data-mdview-fold-hidden]').forEach((block) => block.removeAttribute('data-mdview-fold-hidden'))
   previewClone.querySelectorAll('a[data-footnote-ref]').forEach((link) => {
     for (const attribute of ['aria-haspopup', 'aria-expanded', 'aria-controls']) link.removeAttribute(attribute)
   })

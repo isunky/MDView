@@ -7,6 +7,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type RefObject,
 } from 'react'
+import { foldedChapterContent, revealPreviewChapter } from '../domain/previewChapterFolds'
 import { extractMarkdownOutline } from '../domain/markdownOutline'
 import {
   MAX_OUTLINE_WIDTH,
@@ -258,6 +259,7 @@ export function useOutlineNavigation({
         if (!(heading instanceof HTMLElement) || !activePreviewPanel.contains(heading)) {
           return []
         }
+        if (heading.closest(foldedChapterContent)) return []
 
         return [{
           id,
@@ -423,6 +425,7 @@ function scrollPreviewHeadingIntoView(previewPanel: HTMLElement, headingId: stri
   if (!(heading instanceof HTMLElement) || !previewPanel.contains(heading)) {
     return false
   }
+  revealPreviewChapter(heading)
 
   const targetTop = Math.max(
     0,

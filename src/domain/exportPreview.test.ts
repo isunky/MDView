@@ -8,6 +8,22 @@ vi.mock('./mermaidRenderer', () => ({
 }))
 
 describe('createLightExportContent', () => {
+  it('exports the code without its interactive wrap setting', async () => {
+    const { createLightExportContent } = await import('./exportPreview')
+    const preview = document.createElement('article')
+    preview.innerHTML = '<figure class="code-block" data-mdview-code-wrap><button class="code-wrap-toggle"></button><pre tabindex="0"><code>line 1\n  line 2</code></pre></figure>'
+    const { html } = await createLightExportContent(preview, { sourcePath: null, readLocalImageFile: vi.fn() })
+    expect(html).toBe('<figure class="code-block"><pre><code>line 1\n  line 2</code></pre></figure>')
+  })
+
+  it('exports folded text while removing its reading controls and markers', async () => {
+    const { createLightExportContent } = await import('./exportPreview')
+    const preview = document.createElement('article')
+    preview.innerHTML = '<h2 id="chapter" aria-labelledby="title" data-mdview-chapter="id:chapter"><button class="chapter-fold-button"></button><span id="title" data-mdview-chapter-title>Chapter</span></h2><p data-mdview-fold-hidden>Details</p>'
+    const { html } = await createLightExportContent(preview, { sourcePath: null, readLocalImageFile: vi.fn() })
+    expect(html).toBe('<h2 id="chapter">Chapter</h2><p>Details</p>')
+  })
+
   it('keeps footnote anchors usable in static exports without dialog attributes', async () => {
     const { createLightExportContent } = await import('./exportPreview')
     const preview = document.createElement('article')

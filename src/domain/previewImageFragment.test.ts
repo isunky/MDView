@@ -26,6 +26,18 @@ describe('image export scope', () => {
     expect(getPreviewImageFragment(preview, { selection, block: preview.lastElementChild }).fragment.innerHTML).toBe('<p><strong>Selected</strong></p>')
   })
 
+  it('omits folded blocks from a visible selection, but includes them in a chapter export', () => {
+    const preview = document.createElement('article')
+    preview.innerHTML = '<h2>Chapter</h2><p data-mdview-fold-hidden>Skipped</p><h2>Next</h2><p>Visible</p>'
+    const selection = document.createRange()
+    selection.selectNodeContents(preview)
+    const selected = getPreviewImageFragment(preview, { selection, block: null })
+    expect(selected.fragment.textContent).toBe('ChapterNextVisible')
+
+    const chapter = getPreviewImageFragment(preview, { selection: null, block: preview.firstElementChild })
+    expect(chapter.fragment.textContent).toBe('ChapterSkipped')
+  })
+
   it('exports the introduction before the first heading or all content without headings', () => {
     const preview = document.createElement('article')
     preview.innerHTML = '<p>Introduction</p><h2>Later</h2><p>Body</p>'

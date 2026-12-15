@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react'
+import { WrapText } from 'lucide-react'
 import type { MarkdownPreviewLabels } from './previewTypes'
 
 export function CodeBlock({ children, code, language, labels, ...props }: ComponentProps<'pre'> & {
@@ -7,6 +8,7 @@ export function CodeBlock({ children, code, language, labels, ...props }: Compon
   labels: MarkdownPreviewLabels
 }) {
   const [copied, setCopied] = useState(false)
+  const [wrap, setWrap] = useState(false)
   const copiedTimeoutRef = useRef<number | null>(null)
   const visibleLanguage = language ? normalizeLanguageLabel(language) : null
 
@@ -22,12 +24,16 @@ export function CodeBlock({ children, code, language, labels, ...props }: Compon
   }
 
   return (
-    <figure className="code-block">
+    <figure className="code-block" data-mdview-code-wrap={wrap || undefined}>
       <figcaption className="code-block-header">
-        <span>{visibleLanguage ?? labels.plainCodeBlock}</span>
-        <button type="button" onClick={handleCopy}>{copied ? labels.copiedCode : labels.copyCode}</button>
+        <span className="code-block-language" title={visibleLanguage ?? labels.plainCodeBlock}>{visibleLanguage ?? labels.plainCodeBlock}</span>
+        <div className="code-block-actions">
+          <button type="button" className="code-wrap-toggle" title={labels.wrapCode} aria-label={labels.wrapCode}
+            aria-pressed={wrap} onClick={() => setWrap(current => !current)}><WrapText size={14} aria-hidden="true" /></button>
+          <button type="button" onClick={handleCopy}>{copied ? labels.copiedCode : labels.copyCode}</button>
+        </div>
       </figcaption>
-      <pre aria-label={visibleLanguage ? labels.codeBlock(visibleLanguage) : labels.plainCodeBlock} {...props}>
+      <pre aria-label={visibleLanguage ? labels.codeBlock(visibleLanguage) : labels.plainCodeBlock} tabIndex={wrap ? undefined : 0} {...props}>
         {children}
       </pre>
     </figure>

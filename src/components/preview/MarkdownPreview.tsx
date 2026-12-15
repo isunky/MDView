@@ -40,6 +40,10 @@ import { previewSourceOffset } from './previewSourceOffset'
 import type { MarkdownPreviewLabels } from './previewTypes'
 import { containsMarkdownMath } from '../../domain/markdownMath'
 import type { PluggableList } from 'unified'
+import type { Element as HastElement } from 'hast'
+import { foldedChapterContent, rehypeChapterHeadings, revealChapterEvent, revealPreviewChapter, visitChapterBlocks } from '../../domain/previewChapterFolds'
+import { ChapterFoldButton } from './ChapterFoldButton'
+import { ChapterFoldContext } from './chapterFoldContext'
 
 type MathPlugins = {
   remarkMath: typeof import('remark-math').default
@@ -48,6 +52,30 @@ type MathPlugins = {
 
 type MarkdownRendererComponents = NonNullable<ComponentProps<typeof ReactMarkdown>['components']>
 const alertIcons = { note: Info, tip: Lightbulb, important: CircleAlert, warning: TriangleAlert, caution: OctagonAlert }
+const noFolds: ReadonlySet<string> = new Set()
+
+function chapterHeading(Tag: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6', labels: MarkdownPreviewLabels) {
+  return function ChapterHeading({ node, children, ...props }: ComponentProps<'h1'> & { node?: HastElement }) {
+    const key = node?.properties.dataMdviewChapter
+    const titleId = useId()
+    if (typeof key !== 'string') return <Tag {...props}>{children}</Tag>
+    return <Tag {...props} aria-labelledby={titleId}>
+      <ChapterFoldButton chapter={key} title={getReactNodeText(children).trim()}
+        collapse={labels.collapseChapter} expand={labels.expandChapter} />
+      <span id={titleId} data-mdview-chapter-title>{children}</span>
+    </Tag>
+  }
+}
+
+function applyChapterFolds(article: HTMLElement, folded: ReadonlySet<string>) {
+  if (!folded.size) {
+    article.querySelectorAll(foldedChapterContent).forEach(block => block.removeAttribute('data-mdview-fold-hidden'))
+    return
+  }
+  visitChapterBlocks(article, (block, parents) => {
+    block.toggleAttribute('data-mdview-fold-hidden', parents.some(({ key }) => key !== undefined && folded.has(key)))
+  })
+}
 
 type MarkdownBodyProps = {
   components: MarkdownRendererComponents
@@ -96,6 +124,7 @@ type MarkdownPreviewProps = {
   content: string
   previewRef?: Ref<HTMLElement>
   sourcePath?: string | null
+  documentKey?: string
   readLocalImageFile?: FileAccess['readLocalImageFile']
   onOpenMarkdownLink?: (path: string, headingId?: string) => void
   onFragmentJump?: () => void
@@ -118,6 +147,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({
   content,
   previewRef,
   sourcePath,
+  documentKey,
   readLocalImageFile,
   onOpenMarkdownLink,
   onFragmentJump,
@@ -134,6 +164,18 @@ export const MarkdownPreview = memo(function MarkdownPreview({
   theme = 'light',
 }: MarkdownPreviewProps) {
   const articleRef = useRef<HTMLElement | null>(null)
+  const foldDocument = documentKey ?? sourcePath
+  const [foldState, setFoldState] = useState<{ document: typeof foldDocument; keys: ReadonlySet<string> }>({ document: foldDocument, keys: noFolds })
+  const folded = foldState.document === foldDocument ? foldState.keys : noFolds
+  const toggleChapter = useCallback((key: string) => {
+    setFoldState(previous => {
+      const keys = new Set(previous.document === foldDocument ? previous.keys : noFolds)
+      if (keys.has(key)) keys.delete(key)
+      else keys.add(key)
+      return { document: foldDocument, keys }
+    })
+  }, [foldDocument])
+  const foldControls = useMemo(() => ({ folded, toggle: toggleChapter }), [folded, toggleChapter])
   const searchMatchesRef = useRef<HTMLElement[]>([])
   const activeSearchMatchRef = useRef<HTMLElement | null>(null)
   const searchRangesRef = useRef<Range[]>([])
@@ -207,6 +249,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({
       event.preventDefault()
       const target = findFragmentTarget(href)
       if (target) onFragmentJump?.()
+      revealPreviewChapter(target)
       if (focusTarget) target?.focus({ preventScroll: true })
       target?.scrollIntoView?.({ behavior: focusTarget ? 'instant' : 'smooth', block: 'start' })
       return
@@ -227,6 +270,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({
     const article = articleRef.current
     if (!article) return
     const elements = Array.from(article.querySelectorAll<HTMLElement>('.markdown-image > img[src], .mermaid-diagram'))
+      .filter(element => !element.closest(foldedChapterContent))
       .filter((item) => item.tagName === 'IMG' ? Boolean(item.getAttribute('src')) : Boolean(item.querySelector('svg')))
     const index = elements.indexOf(element)
     const media = readPreviewMedia(element, labels)
@@ -269,6 +313,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({
       rehypeFootnoteLinks,
       rehypeSourcePositions,
       rehypeSafeHeadingIds,
+      rehypeChapterHeadings,
     ]
     if (mathPlugins) plugins.push([mathPlugins.rehypeKatex, { throwOnError: false, trust: false, output: 'htmlAndMathml' }])
     plugins.push(rehypeHighlight, searchHighlightPlugin)
@@ -276,6 +321,12 @@ export const MarkdownPreview = memo(function MarkdownPreview({
   }, [mathPlugins, searchHighlightPlugin])
 
   const components = useMemo<MarkdownRendererComponents>(() => ({
+    h1: chapterHeading('h1', labels),
+    h2: chapterHeading('h2', labels),
+    h3: chapterHeading('h3', labels),
+    h4: chapterHeading('h4', labels),
+    h5: chapterHeading('h5', labels),
+    h6: chapterHeading('h6', labels),
     blockquote({ children, className, node, ...props }) {
       void node
       const kind = getGithubAlertKind(className)
@@ -348,6 +399,29 @@ export const MarkdownPreview = memo(function MarkdownPreview({
   }), [findFragmentTarget, labels, navigatePreviewLink, openMediaPreview, readLocalImageFile, sourcePath, theme])
 
   useLayoutEffect(() => {
+    const article = articleRef.current
+    if (!article) return
+    // Keep the top-level blocks in place so scroll anchors and section export keep their source structure.
+    applyChapterFolds(article, folded)
+    function reveal(event: Event) {
+      const target = event.target
+      if (!(target instanceof Element) || !article?.contains(target)) return
+      const keys = new Set(folded)
+      visitChapterBlocks(article, (block, parents) => {
+        if (block.contains(target)) for (const { key } of parents) {
+          if (key !== undefined) keys.delete(key)
+        }
+      })
+      if (keys.size === folded.size) return
+      // Reveal synchronously before the caller measures or scrolls to the target.
+      applyChapterFolds(article, keys)
+      setFoldState({ document: foldDocument, keys })
+    }
+    article.addEventListener(revealChapterEvent, reveal)
+    return () => article.removeEventListener(revealChapterEvent, reveal)
+  }, [components, content, foldDocument, folded, rehypePlugins, remarkPlugins])
+
+  useLayoutEffect(() => {
     if (!activeFootnote) return
     const { trigger } = activeFootnote
     trigger.setAttribute('aria-expanded', 'true')
@@ -392,7 +466,9 @@ export const MarkdownPreview = memo(function MarkdownPreview({
       highlight.priority = 1
       if (current) {
         highlight.add(current)
-        current.startContainer.parentElement?.scrollIntoView?.({ block: 'center', behavior: 'auto' })
+        const target = current.startContainer.parentElement
+        revealPreviewChapter(target)
+        target?.scrollIntoView?.({ block: 'center', behavior: 'auto' })
       }
       CSS.highlights.set('mdview-search-active', highlight)
       return () => {
@@ -404,6 +480,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({
     activeSearchMatchRef.current = current ?? null
     if (!current) return
     current.classList.add('search-match-active')
+    revealPreviewChapter(current)
     current.scrollIntoView?.({ block: 'center', behavior: 'auto' })
   }, [activeSearchIndex, components, content, nativeSearchHighlights, rehypePlugins, remarkPlugins, searchQuery])
 
@@ -437,13 +514,15 @@ export const MarkdownPreview = memo(function MarkdownPreview({
         const bounds = opener.getBoundingClientRect()
         openPreviewMenu(event.currentTarget, opener, bounds.left, Math.max(8, bounds.top + 24), opener)
       }}>
-      <MarkdownBody
-        components={components}
-        content={content}
-        rehypePlugins={rehypePlugins}
-        remarkPlugins={remarkPlugins}
-        remarkRehypeOptions={remarkRehypeOptions}
-      />
+      <ChapterFoldContext.Provider value={foldControls}>
+        <MarkdownBody
+          components={components}
+          content={content}
+          rehypePlugins={rehypePlugins}
+          remarkPlugins={remarkPlugins}
+          remarkRehypeOptions={remarkRehypeOptions}
+        />
+      </ChapterFoldContext.Provider>
     </article>
       {tableView?.context === context && <TableViewer rows={tableView.rows} headers={tableView.headers} sourceTable={tableView.sourceTable}
         labels={labels} onClose={() => setTableView(null)} />}
@@ -493,7 +572,10 @@ const defaultPreviewLabels: MarkdownPreviewLabels = {
   footnoteClose: 'Close footnote preview',
   footnoteReturn: (number, occurrence) => `Back to reference ${number}${occurrence > 1 ? `-${occurrence}` : ''}`,
   copyCode: 'Copy',
+  wrapCode: 'Wrap code lines',
   copiedCode: 'Copied',
+  collapseChapter: (title) => `Collapse chapter: ${title}`,
+  expandChapter: (title) => `Expand chapter: ${title}`,
   viewTable: 'View table', copyExcel: 'Copy to Excel', closeTable: 'Close table', tableCopyFailed: 'Copy failed',
   plainCodeBlock: 'Code block',
   codeBlock: (language) => `${language} code block`,

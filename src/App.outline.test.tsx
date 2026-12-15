@@ -194,6 +194,17 @@ describe('App', () => {
     expect(key('ArrowRight')).toBe(true)
   })
 
+  it('reveals a folded subsection before measuring the outline jump', async () => {
+    const content = '# Intro\n\n## Chapter\n\n### Subsection\n\nBody'
+    renderApp({ fileAccess: createFileAccess({ startupFile: file('/tmp/fold.md', content) }) })
+    fireEvent.click(await screen.findByRole('button', { name: 'Collapse chapter: Chapter' }))
+    expect(screen.getByText('Body')).toHaveAttribute('data-mdview-fold-hidden')
+    const panel = screen.getByLabelText('Preview panel')
+    panel.scrollTo = vi.fn(() => expect(screen.getByText('Body')).not.toHaveAttribute('data-mdview-fold-hidden'))
+    fireEvent.click(screen.getByRole('button', { name: 'Jump to Subsection' }))
+    expect(panel.scrollTo).toHaveBeenCalled()
+  })
+
   it('restores positions across files and keeps history intact when a dirty-file prompt is canceled', async () => {
     const first = file('/tmp/first.md', '# First\n\n[Open reference](other.md)')
     const second = file('/tmp/other.md', '# Reference')
