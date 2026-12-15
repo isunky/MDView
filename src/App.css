@@ -2059,6 +2059,12 @@
 
 .draft-recovery-actions button:disabled { opacity: 0.55; cursor: default; }
 
+.document-status {
+  container: document-status / inline-size;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
 .editor-status-bar {
   min-height: 30px;
   display: flex;
@@ -2072,6 +2078,20 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+
+.editor-status-bar > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.editor-status-selection, .editor-status-progress {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.editor-status-progress { margin-inline-start: auto; }
+.editor-status-progress + .editor-status-remaining { flex-shrink: 0; }
 
 .editor-save-state {
   color: var(--saved);
@@ -2090,17 +2110,18 @@
   margin-left: auto;
 }
 
-@container editor-pane (max-width: 530px) {
+@container document-status (max-width: 530px) {
   .editor-status-reading { display: none; }
+  .editor-status-bar:not(.has-selection) .editor-status-characters { display: none; }
 }
 
-@container editor-pane (max-width: 400px) {
+@container document-status (max-width: 400px) {
   .editor-status-bar { gap: 8px; }
-  .editor-status-characters { display: none; }
+  .editor-status-remaining, .has-selection .editor-status-position { display: none; }
 }
 
-@container editor-pane (max-width: 320px) {
-  .editor-status-words { display: none; }
+@container document-status (max-width: 320px) {
+  .has-selection .editor-save-state { display: none; }
 }
 
 .editor-toolbar {

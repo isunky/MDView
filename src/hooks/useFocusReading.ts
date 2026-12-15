@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { getReadingProgress } from './usePreviewStatus'
 
 export function useFocusReading(
   panelRef: RefObject<HTMLElement | null>,
@@ -41,8 +42,7 @@ export function useFocusReading(
     const bar = progressRef.current
     if (!active || !panel || !bar) return
     const update = () => {
-      const max = panel.scrollHeight - panel.clientHeight
-      bar.style.transform = `scaleX(${max > 0 ? Math.max(0, Math.min(1, panel.scrollTop / max)) : 1})`
+      bar.style.transform = `scaleX(${getReadingProgress(panel)})`
     }
     update()
     panel.addEventListener('scroll', update, { passive: true })

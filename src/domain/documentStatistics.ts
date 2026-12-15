@@ -20,6 +20,10 @@ export function getLineStartOffsets(content: string): number[] {
 const FALLBACK_WORD_PATTERN = /[\p{Script=Han}]|[\p{L}\p{N}]+/gu
 let wordSegmenter: Intl.Segmenter | undefined
 
+export function estimateReadingMinutes(wordCount: number) {
+  return Math.ceil(wordCount / 300)
+}
+
 export function getDocumentStatistics(content: string): DocumentStatistics {
   let characterCount = 0
   for (let index = 0; index < content.length; index += 1) {
@@ -35,7 +39,7 @@ export function getDocumentStatistics(content: string): DocumentStatistics {
   return {
     characterCount,
     wordCount,
-    readingMinutes: wordCount === 0 ? 0 : Math.max(1, Math.ceil(wordCount / 300)),
+    readingMinutes: estimateReadingMinutes(wordCount),
   }
 }
 

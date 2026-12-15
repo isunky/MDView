@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -70,6 +70,38 @@ describe('App', () => {
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.getByRole('main')).not.toHaveAttribute('data-focus-reading')
     expect(screen.getByRole('navigation', { name: 'Document outline' })).toBeVisible()
+  })
+
+  it('shows reading progress and temporarily replaces whole-document counts with preview selection counts', async () => {
+    const content = 'Selected words\n\n' + 'word '.repeat(600)
+    renderApp({ fileAccess: createFileAccess({ startupFile: file('/tmp/status.md', content) }) })
+    const paragraph = await screen.findByText('Selected words')
+    const panel = screen.getByLabelText('Preview panel')
+    const status = within(screen.getByLabelText('Document status'))
+    Object.defineProperties(panel, { scrollHeight: { value: 1000 }, clientHeight: { value: 400 } })
+    fireEvent.scroll(panel, { target: { scrollTop: 300 } })
+    expect(await status.findByText('50% read')).toBeInTheDocument()
+    expect(await status.findByText('~2 min left')).toBeInTheDocument()
+
+    const selection = document.getSelection()!
+    try {
+      const range = document.createRange()
+      range.selectNodeContents(paragraph)
+      selection.removeAllRanges()
+      selection.addRange(range)
+      fireEvent(document, new Event('selectionchange'))
+      expect(await status.findByText('Selection')).toBeInTheDocument()
+      expect(status.getByText('2 words')).toBeInTheDocument()
+      expect(status.getByText('14 characters')).toBeInTheDocument()
+      expect(status.queryByText('50% read')).not.toBeInTheDocument()
+    } finally {
+      selection.removeAllRanges()
+      fireEvent(document, new Event('selectionchange'))
+    }
+    expect(await status.findByText('602 words')).toBeInTheDocument()
+    fireEvent.scroll(panel, { target: { scrollTop: 600 } })
+    expect(await status.findByText('100% read')).toBeInTheDocument()
+    expect(status.queryByText(/min left/)).not.toBeInTheDocument()
   })
 
   it('leaves browser F11 alone and offers focus reading in the menu', async () => {
@@ -175,6 +207,8 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit markdown source' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Markdown source' }), { target: { value: '# Unsaved reference' } })
     fireEvent.click(screen.getByRole('button', { name: 'Preview markdown' }))
+    await screen.findByRole('heading', { name: 'Unsaved reference' })
+    await act(async () => { await new Promise<void>(resolve => window.requestAnimationFrame(() => resolve())) })
     panel.scrollTop = 320
     const back = () => fireEvent.keyDown(window, { key: 'ArrowLeft', altKey: true })
     back()

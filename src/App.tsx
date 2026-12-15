@@ -817,24 +817,6 @@ function AppWorkspace({
             onRetry={() => void retryFailedImages(editorSelectionStore.getSnapshot())}
             retryLabel={t.imageImportRetry}
           />
-          {viewMode !== 'preview' ? <EditorStatusBar
-            content={markdownDocument.content}
-            hasFile={Boolean(markdownDocument.path)}
-            isDirty={markdownDocument.isDirty}
-            isSaving={isSaving}
-            labels={{
-              characterCount: t.characterCount,
-              cursorPosition: t.cursorPosition,
-              readingTime: t.readingTime,
-              saved: t.saved,
-              notSavedToFile: t.notSavedToFile,
-              saving: t.saving,
-              unsaved: t.unsaved,
-              wordCount: t.wordCount,
-            }}
-            lineStartOffsets={lineStartOffsets}
-            selectionStore={editorSelectionStore}
-          /> : null}
         </section>
         {viewMode === 'split' ? <div className="split-resizer" role="separator" aria-label={t.resizeSplit}
           aria-orientation="vertical" aria-valuemin={25} aria-valuemax={75} aria-valuenow={Math.round(splitLayout.ratio)} tabIndex={0}
@@ -875,6 +857,34 @@ function AppWorkspace({
           </Toast>
         )}
       </section>
+      {!isFocusReading && <EditorStatusBar
+        key={documentSessionId}
+        content={markdownDocument.content}
+        mode={viewMode}
+        session={documentSessionId}
+        editorRef={editorRef}
+        previewPanelRef={previewPanelRef}
+        previewRef={previewRef}
+        hasFile={Boolean(markdownDocument.path)}
+        isDirty={markdownDocument.isDirty}
+        isSaving={isSaving}
+        labels={{
+          characterCount: t.characterCount,
+          cursorPosition: t.cursorPosition,
+          documentStatus: t.documentStatus,
+          readingTime: t.readingTime,
+          readingProgress: t.readingProgress,
+          remainingReadingTime: t.remainingReadingTime,
+          selection: t.selectionStatistics,
+          saved: t.saved,
+          notSavedToFile: t.notSavedToFile,
+          saving: t.saving,
+          unsaved: t.unsaved,
+          wordCount: t.wordCount,
+        }}
+        lineStartOffsets={lineStartOffsets}
+        selectionStore={editorSelectionStore}
+      />}
       </>}
       <div className="toast-stack">
         {exportProgress && <Toast label={t.toastNotification} kind="progress">{exportProgress}</Toast>}
