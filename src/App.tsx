@@ -1,5 +1,6 @@
 import { flushSync } from 'react-dom'
 import { useSplitLayout } from './hooks/useSplitLayout'
+import { useReadingHistory } from './hooks/useReadingHistory'
 import { UnsavedChangesDialog } from './components/dialogs/UnsavedChangesDialog'
 import {
   Suspense,
@@ -325,6 +326,7 @@ function AppWorkspace({
     toggleOutlineBranch,
     setAllOutlineBranches,
     beginOutlineResize,
+    cancelHeadingJump,
     closeOutline,
     handleOutlineJump,
     handleOutlineResizeKey,
@@ -345,12 +347,54 @@ function AppWorkspace({
     previewPanelRef,
     previewRef,
   })
+  const restoreHistoryScroll = useCallback((scrollTop: number) => {
+    const restore = () => { if (previewPanelRef.current) previewPanelRef.current.scrollTop = scrollTop }
+    if (viewMode === 'edit') {
+      setViewMode('preview')
+      window.requestAnimationFrame(restore)
+    } else restore()
+  }, [setViewMode, viewMode])
+  const { canBack, canForward, recordJump, openLink, move, takeNavigationRestore } = useReadingHistory({
+    path: markdownDocument.path,
+    session: documentSessionId,
+    panel: previewPanelRef,
+    openDocument: openMarkdownLinkFile,
+    restoreHere: restoreHistoryScroll,
+    cancelHeadingJump,
+  })
+  const jumpFromOutline = useCallback((id: string) => {
+    recordJump()
+    handleOutlineJump(id)
+  }, [handleOutlineJump, recordJump])
   const handleOpenMarkdownLink = useCallback(async (path: string, headingId?: string) => {
-    preloadMarkdownPreview()
-    if (await openMarkdownLinkFile(path)) {
-      queueHeadingJump(headingId)
+    if (path === markdownDocument.path) {
+      if (!headingId) {
+        recordJump()
+        restoreHistoryScroll(0)
+      } else if (previewRef.current?.contains(document.getElementById(headingId))) {
+        jumpFromOutline(headingId)
+      }
+      return
     }
-  }, [openMarkdownLinkFile, queueHeadingJump])
+    preloadMarkdownPreview()
+    if (await openLink(path, headingId)) queueHeadingJump(headingId)
+  }, [jumpFromOutline, markdownDocument.path, openLink, queueHeadingJump, recordJump, restoreHistoryScroll])
+  const moveReadingHistory = useCallback((direction: 'back' | 'forward') => {
+    closeMenu()
+    void move(direction)
+  }, [closeMenu, move])
+  useEffect(() => {
+    if (reserveBrowserF11 || isWelcomeVisible) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      const direction = event.key === 'ArrowLeft' && canBack ? 'back' : event.key === 'ArrowRight' && canForward ? 'forward' : null
+      if (!direction || document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')) return
+      event.preventDefault()
+      if (!event.repeat) moveReadingHistory(direction)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [canBack, canForward, isWelcomeVisible, moveReadingHistory, reserveBrowserF11])
   const handleRestoreReadingSession = useCallback((session: {
     previewZoom: number
     viewMode: ViewMode
@@ -363,6 +407,7 @@ function AppWorkspace({
   }, [restoreOutlineLayout, restorePreviewZoom])
   useReadingSession({
     documentPath: markdownDocument.path,
+    takeNavigationRestore,
     isOutlineOpen,
     onRestore: handleRestoreReadingSession,
     outlineWidth,
@@ -549,6 +594,9 @@ function AppWorkspace({
     >
       {isFocusReading && <div className="reading-progress" aria-hidden="true" ref={progressRef} />}
       <AppToolbar
+        onReadingBack={canBack && !isWelcomeVisible ? () => moveReadingHistory('back') : undefined}
+        onReadingForward={canForward && !isWelcomeVisible ? () => moveReadingHistory('forward') : undefined}
+        enableReadingHistoryShortcut={!reserveBrowserF11}
         focusReading={isFocusReading}
         onFocusReading={viewMode === 'preview' && !isWelcomeVisible ? toggleFocusReading : undefined}
         enableFocusShortcut={!reserveBrowserF11}
@@ -701,7 +749,7 @@ function AppWorkspace({
               items={outlineItems}
               activeId={activeOutlineId}
               maxDepth={outlineDepth}
-              onJump={handleOutlineJump}
+              onJump={jumpFromOutline}
               onMaxDepthChange={setOutlineDepth}
               onClose={closeOutline}
               t={t}
@@ -807,6 +855,7 @@ function AppWorkspace({
               sourcePath={markdownDocument.path}
               readLocalImageFile={fileAccess.readLocalImageFile}
               onOpenMarkdownLink={handleOpenMarkdownLink}
+              onFragmentJump={recordJump}
               onEditSource={viewMode !== 'edit' && previewContent === markdownDocument.content ? handleEditSource : undefined}
               onCopyContent={viewMode !== 'edit' ? handleCopyContent : undefined}
               onCopyImage={viewMode !== 'edit' ? handleCopySectionImage : undefined}

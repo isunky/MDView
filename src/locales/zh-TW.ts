@@ -399,6 +399,8 @@ export const traditionalChinese: Translation = {
     find: '查詢',
     readingMenu: '閱讀',
     focusReading: '專注閱讀',
+    readingBack: '閱讀歷史上一頁',
+    readingForward: '閱讀歷史下一頁',
     exitFocusReading: '退出專注閱讀',
     copyFormattedSuccess: '已複製排版內容',
     copyFormattedEmpty: '沒有可複製的內容。',

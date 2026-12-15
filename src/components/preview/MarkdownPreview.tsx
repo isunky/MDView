@@ -98,6 +98,7 @@ type MarkdownPreviewProps = {
   sourcePath?: string | null
   readLocalImageFile?: FileAccess['readLocalImageFile']
   onOpenMarkdownLink?: (path: string, headingId?: string) => void
+  onFragmentJump?: () => void
   onOpenExternalLink?: OpenExternalLink
   onCopyImage?: (target: PreviewImageTarget) => void
   onExportSectionImage?: (target: PreviewImageTarget) => void
@@ -119,6 +120,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({
   sourcePath,
   readLocalImageFile,
   onOpenMarkdownLink,
+  onFragmentJump,
   onOpenExternalLink = openExternalLink,
   onCopyImage,
   onExportSectionImage,
@@ -204,6 +206,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({
     if (resolveSameDocumentHeading(href)) {
       event.preventDefault()
       const target = findFragmentTarget(href)
+      if (target) onFragmentJump?.()
       if (focusTarget) target?.focus({ preventScroll: true })
       target?.scrollIntoView?.({ behavior: focusTarget ? 'instant' : 'smooth', block: 'start' })
       return
@@ -218,7 +221,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({
       event.preventDefault()
       void Promise.resolve(onOpenExternalLink(href)).catch((error) => console.error('Failed to open external link', error))
     }
-  }, [findFragmentTarget, onOpenExternalLink, onOpenMarkdownLink, sourcePath])
+  }, [findFragmentTarget, onFragmentJump, onOpenExternalLink, onOpenMarkdownLink, sourcePath])
   const [gallery, setGallery] = useState<{ elements: HTMLElement[]; index: number; media: PreviewMedia; context: typeof context } | null>(null)
   const openMediaPreview = useCallback((element: HTMLElement) => {
     const article = articleRef.current
@@ -453,6 +456,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({
           closeFootnote(true)
           navigatePreviewLink(event, href)
         }} onJump={() => {
+          onFragmentJump?.()
           closeFootnote(false)
           activeFootnote.target.tabIndex = -1
           activeFootnote.target.focus({ preventScroll: true })

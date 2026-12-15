@@ -24,12 +24,14 @@ type ReadingSnapshot = {
 
 type UseReadingSessionOptions = Omit<ReadingSnapshot, 'scrollTop'> & {
   documentPath: string | null
+  takeNavigationRestore?: (path: string | null) => { scrollTop?: number } | null
   previewPanelRef: RefObject<HTMLElement | null>
   onRestore: (session: Omit<ReadingSnapshot, 'scrollTop'>) => void
 }
 
 export function useReadingSession({
   documentPath,
+  takeNavigationRestore,
   previewPanelRef,
   onRestore,
   previewZoom,
@@ -47,6 +49,7 @@ export function useReadingSession({
   const latestSnapshotRef = useRef<ReadingSnapshot>({ ...snapshot, scrollTop: 0 })
   const snapshotRef = useRef(snapshot)
   const pendingRestoreRef = useRef<{ path: string; snapshot: ReadingSnapshot } | null>(null)
+  const navigationRef = useRef<{ scrollTop?: number } | null>(null)
 
   useLayoutEffect(() => {
     snapshotRef.current = snapshot
@@ -82,11 +85,15 @@ export function useReadingSession({
   }, [documentPath])
 
   useLayoutEffect(() => {
+    navigationRef.current = takeNavigationRestore?.(documentPath) ?? null
     if (!documentPath) {
       return
     }
 
-    const session = loadReadingSession(documentPath)
+    const saved = loadReadingSession(documentPath)
+    const session = saved && (navigationRef.current
+      ? { ...saved, viewMode: 'preview' as const, scrollTop: navigationRef.current.scrollTop ?? 0 }
+      : saved)
     if (!session) {
       pendingRestoreRef.current = null
       latestSnapshotRef.current = { ...snapshotRef.current, scrollTop: 0 }
@@ -101,7 +108,7 @@ export function useReadingSession({
       outlineWidth: session.outlineWidth,
       isOutlineOpen: session.isOutlineOpen,
     })
-  }, [documentPath, onRestore])
+  }, [documentPath, takeNavigationRestore, onRestore])
 
   useEffect(() => {
     if (!documentPath) {
@@ -169,9 +176,12 @@ export function useReadingSession({
   }, [documentPath, persist])
 
   useEffect(() => {
-    const session = documentPath ? loadReadingSession(documentPath) : null
+    const navigation = navigationRef.current
+    const scrollTop = navigation
+      ? navigation.scrollTop
+      : documentPath ? loadReadingSession(documentPath)?.scrollTop : undefined
     const previewPanel = previewPanelRef.current
-    if (!session || !previewPanel) {
+    if (scrollTop === undefined || !previewPanel) {
       return
     }
 
@@ -179,13 +189,13 @@ export function useReadingSession({
     let frameId = window.requestAnimationFrame(() => {
       frameId = window.requestAnimationFrame(() => {
         if (!canceled) {
-          previewPanel.scrollTop = session.scrollTop
+          previewPanel.scrollTop = scrollTop
         }
       })
     })
-    const settleTimeout = window.setTimeout(() => {
+    const settleTimeout = navigation ? undefined : window.setTimeout(() => {
       if (!canceled) {
-        previewPanel.scrollTop = session.scrollTop
+        previewPanel.scrollTop = scrollTop
       }
     }, 320)
     const cancelRestore = () => {

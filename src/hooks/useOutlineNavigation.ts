@@ -386,6 +386,15 @@ export function useOutlineNavigation({
   const queueHeadingJump = useCallback((headingId?: string) => {
     setPendingHeadingId(headingId ?? null)
   }, [])
+  const cancelHeadingJump = useCallback(() => {
+    setPendingHeadingId(null)
+    jumpLockRef.current = null
+    clampedScrollTopRef.current = null
+    if (jumpSettleTimeoutRef.current !== null) {
+      window.clearTimeout(jumpSettleTimeoutRef.current)
+      jumpSettleTimeoutRef.current = null
+    }
+  }, [])
 
   return {
     collapsedOutlineIds: branches.collapsed,
@@ -394,6 +403,7 @@ export function useOutlineNavigation({
     setAllOutlineBranches,
     activeOutlineId,
     beginOutlineResize,
+    cancelHeadingJump,
     closeOutline,
     handleOutlineJump,
     handleOutlineResizeKey,

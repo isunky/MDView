@@ -335,13 +335,15 @@ export function useDocumentController({
     }
   }, [canDiscardUnsavedChanges, fileAccess, loadFile, onCloseMenu, recentFileOpenFailedMessage, reportOpenError])
 
-  const openMarkdownLinkFile = useCallback(async (path: string): Promise<boolean> => {
+  const openMarkdownLinkFile = useCallback(async (path: string, beforeLoad?: (resolvedPath: string) => void): Promise<boolean> => {
     if (documentRef.current.isDirty && !await canDiscardUnsavedChanges()) {
       return false
     }
 
     try {
-      loadFile(await fileAccess.openMarkdownFileAtPath(path), true)
+      const file = await fileAccess.openMarkdownFileAtPath(path)
+      beforeLoad?.(file.path)
+      loadFile(file, true)
       return true
     } catch (error) {
       reportOpenError(getErrorMessage(error, fileOperationFailedMessage))

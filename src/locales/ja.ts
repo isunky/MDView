@@ -247,6 +247,8 @@ export const japanese: Translation = {
   find: '検索',
   readingMenu: '閲覧',
   focusReading: '集中読書モード',
+  readingBack: '閲覧履歴を戻る',
+  readingForward: '閲覧履歴を進む',
   exitFocusReading: '集中読書モードを終了',
   copyFormattedSuccess: '書式付きでコピーしました',
   copyFormattedEmpty: 'コピーできる内容がありません。',

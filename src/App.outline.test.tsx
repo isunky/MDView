@@ -106,6 +106,7 @@ describe('App', () => {
     mockElementTop(await screen.findByRole('heading', { name: 'Project Plan' }), 100)
     mockElementTop(screen.getByRole('heading', { name: 'Scope' }), 320)
     mockElementTop(screen.getByRole('heading', { name: 'Details' }), 520)
+    fireEvent(window, new Event('resize'))
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Jump to Project Plan' })).toHaveAttribute(
         'aria-current',
@@ -133,6 +134,61 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Split preview and source' }))
 
     expect(screen.queryByRole('navigation', { name: 'Document outline' })).not.toBeInTheDocument()
+  })
+
+  it('tracks outline and anchor jumps but not regular scrolling', async () => {
+    const scrollIntoView = vi.fn()
+    window.HTMLElement.prototype.scrollIntoView = scrollIntoView
+    renderApp({ fileAccess: createFileAccess({ startupFile: file('/tmp/read.md', '# Title\n\n[Appendix link](#appendix)\n\n## Section\n\n## Appendix') }) })
+    const panel = (await screen.findByLabelText('Preview panel'))
+    const key = (key: string) => fireEvent.keyDown(window, { key, altKey: true })
+    panel.scrollTop = 120
+    fireEvent.scroll(panel)
+    expect(key('ArrowLeft')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Jump to Section' }))
+    panel.scrollTop = 360
+    fireEvent.click(screen.getByRole('link', { name: 'Appendix link' }))
+    panel.scrollTop = 640
+    expect(key('ArrowLeft')).toBe(false)
+    expect(panel.scrollTop).toBe(360)
+    key('ArrowLeft')
+    expect(panel.scrollTop).toBe(120)
+    key('ArrowRight')
+    expect(panel.scrollTop).toBe(360)
+    key('ArrowRight')
+    expect(panel.scrollTop).toBe(640)
+    key('ArrowLeft')
+    fireEvent.click(screen.getByRole('button', { name: 'Jump to Title' }))
+    expect(key('ArrowRight')).toBe(true)
+  })
+
+  it('restores positions across files and keeps history intact when a dirty-file prompt is canceled', async () => {
+    const first = file('/tmp/first.md', '# First\n\n[Open reference](other.md)')
+    const second = file('/tmp/other.md', '# Reference')
+    const openAtPath = vi.fn(async (path: string) => path === first.path ? first : second)
+    renderApp({ fileAccess: createFileAccess({ startupFile: first, openMarkdownFileAtPath: openAtPath }) })
+    const link = await screen.findByRole('link', { name: 'Open reference' })
+    const panel = screen.getByLabelText('Preview panel')
+    panel.scrollTop = 180
+    fireEvent.click(link)
+    await screen.findByRole('heading', { name: 'Reference' })
+    fireEvent.click(screen.getByRole('button', { name: 'Edit markdown source' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Markdown source' }), { target: { value: '# Unsaved reference' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Preview markdown' }))
+    panel.scrollTop = 320
+    const back = () => fireEvent.keyDown(window, { key: 'ArrowLeft', altKey: true })
+    back()
+    const cancel = await screen.findByRole('button', { name: 'Cancel' })
+    await act(async () => fireEvent.click(cancel))
+    expect(openAtPath).toHaveBeenCalledTimes(1)
+    back()
+    fireEvent.click(await screen.findByRole('button', { name: "Don't save" }))
+    await screen.findByRole('heading', { name: 'First' })
+    await waitFor(() => expect(panel.scrollTop).toBe(180))
+    fireEvent.click(screen.getByRole('button', { name: 'Reading' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reading history: Forward' }))
+    await screen.findByRole('heading', { name: 'Reference' })
+    await waitFor(() => expect(panel.scrollTop).toBe(320))
   })
 
   it('zooms the preview with Ctrl + mouse wheel', () => {

@@ -247,6 +247,8 @@ export const spanish: Translation = {
   find: 'Buscar',
   readingMenu: 'Lectura',
   focusReading: 'Lectura sin distracciones',
+  readingBack: 'Retroceder en el historial de lectura',
+  readingForward: 'Avanzar en el historial de lectura',
   exitFocusReading: 'Salir del modo de lectura sin distracciones',
   copyFormattedSuccess: 'Contenido con formato copiado',
   copyFormattedEmpty: 'No hay contenido para copiar.',

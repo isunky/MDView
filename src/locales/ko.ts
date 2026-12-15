@@ -247,6 +247,8 @@ export const korean: Translation = {
   find: '찾기',
   readingMenu: '읽기',
   focusReading: '집중 읽기',
+  readingBack: '읽기 기록 뒤로',
+  readingForward: '읽기 기록 앞으로',
   exitFocusReading: '집중 읽기 종료',
   copyFormattedSuccess: '서식 있는 콘텐츠를 복사했습니다',
   copyFormattedEmpty: '복사할 내용이 없습니다.',

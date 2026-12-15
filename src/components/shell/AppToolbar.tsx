@@ -1,4 +1,5 @@
 import { Maximize, Minimize, BookOpen, Check, ChevronDown, Download, Eye, FileInput, FilePlus2, FileSymlink, FolderOpen, FolderSearch, EyeOff, X, PencilLine, Save, Search, Settings, SlidersHorizontal, SplitSquareHorizontal } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import type { KeyboardEvent, MouseEvent, RefObject } from 'react'
 import type { RecentFile } from '../../domain/recentFiles'
 import type { AppMenuId } from '../../hooks/useAppMenu'
@@ -17,6 +18,7 @@ type ViewMode = 'preview' | 'edit' | 'split'
 
 export function AppToolbar({
   focusReading, onFocusReading, enableFocusShortcut,
+  onReadingBack, onReadingForward, enableReadingHistoryShortcut,
   isExporting = false, saveStateLabel, hasUnsavedChanges, failedRecentPaths = [], recentFilesHidden = false, onToggleRecentVisibility, onRemoveRecent, onLocateRecent,
   activeMenu, canRevealFiles, documentPath, documentTitle, isSaving, isWelcomeVisible,
   language, menuBarRef, nativeFileTitle, recentFiles, supportsAppUpdates, onDefaultApps, t, updatePhase,
@@ -44,6 +46,9 @@ export function AppToolbar({
   focusReading?: boolean
   enableFocusShortcut?: boolean
   onFocusReading?: () => void
+  onReadingBack?: () => void
+  onReadingForward?: () => void
+  enableReadingHistoryShortcut?: boolean
   isWelcomeVisible: boolean
   language: AppLanguage
   menuBarRef: RefObject<HTMLElement | null>
@@ -152,6 +157,16 @@ export function AppToolbar({
       <div className="action-menu">
         <button type="button" id="reading-menu-trigger" data-menu-trigger="reading" onClick={() => onToggleMenu('reading')} aria-label={t.readingMenu} title={t.readingMenu} aria-haspopup="menu" aria-controls="reading-menu-panel" aria-expanded={activeMenu === 'reading'}><BookOpen aria-hidden="true" /><span>{t.readingMenu}</span><ChevronDown aria-hidden="true" /></button>
         {activeMenu === 'reading' ? <div className="action-menu-panel action-menu-panel-compact" id="reading-menu-panel" role="menu" aria-labelledby="reading-menu-trigger">
+          {!isWelcomeVisible ? <>
+            <button type="button" className="action-menu-item" role="menuitem" onClick={() => {
+              document.getElementById('reading-menu-trigger')?.focus()
+              onReadingBack?.()
+            }} disabled={!onReadingBack}><ArrowLeft aria-hidden="true" /><span>{t.readingBack}</span>{enableReadingHistoryShortcut && <kbd aria-hidden="true">Alt + ←</kbd>}</button>
+            <button type="button" className="action-menu-item" role="menuitem" onClick={() => {
+              document.getElementById('reading-menu-trigger')?.focus()
+              onReadingForward?.()
+            }} disabled={!onReadingForward}><ArrowRight aria-hidden="true" /><span>{t.readingForward}</span>{enableReadingHistoryShortcut && <kbd aria-hidden="true">Alt + →</kbd>}</button>
+          </> : null}
           {onFind ? <button type="button" className={`action-menu-item${isFindOpen ? ' active' : ''}`} role="menuitem" onClick={onFind} disabled={isWelcomeVisible} aria-label={t.find} aria-expanded={isFindOpen} aria-controls="document-search-panel" title={shortcuts.isEnabled('find') ? findTitle ?? t.find : t.find}><Search aria-hidden="true" /><span>{t.find}</span>{shortcuts.isEnabled('find') ? <kbd aria-hidden="true">{formatShortcut({ key: 'f' })}</kbd> : null}</button> : null}
           <button type="button" className="action-menu-item" role="menuitem" onClick={onOpenReadingSettings} aria-haspopup="dialog"><SlidersHorizontal aria-hidden="true" /><span>{t.readingSettings}</span></button>
           {onFocusReading && <button type="button" className="action-menu-item" role="menuitem" onClick={onFocusReading}>

@@ -26,7 +26,7 @@ it('copies basic Excel styling without carrying over source attributes or contro
   expect(header.style.backgroundColor).toBe('rgb(232, 237, 242)')
   expect(output.querySelector('table')?.getAttribute('border')).toBe('1')
   expect(output.querySelector('colgroup, [width]')).toBeNull()
-  for (const cell of output.querySelectorAll('th, td')) {
+  for (const cell of output.querySelectorAll<HTMLTableCellElement>('th, td')) {
     expect(cell.style.width).toBe('')
     for (const side of ['top', 'right', 'bottom', 'left']) {
       expect(cell.getAttribute('style')).toContain(`border-${side}: 0.75pt solid`)
