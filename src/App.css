@@ -7,14 +7,6 @@
   background: var(--app-bg);
 }
 
-.app-shell[data-focus-reading] .workspace {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-[data-focus-reading] :is(.outline-panel, .outline-resizer, .outline-reopen) {
-  display: none;
-}
-
 [data-focus-reading] .preview-panel {
   background: var(--preview-paper);
 }

@@ -58,11 +58,12 @@ describe('App', () => {
     expect(editor.selectionStart).toBe(content.indexOf('Second'))
   })
 
-  it('toggles focus reading with F11 and restores the outline on Escape', async () => {
+  it('keeps the outline visible during and after focus reading', async () => {
     renderApp({ fileAccess: createFileAccess({ startupFile: file('/tmp/read.md', '# Intro\n\nText') }) })
     await screen.findByText('Text')
     fireEvent.keyDown(window, { key: 'F11' })
     expect(screen.getByRole('main')).toHaveAttribute('data-focus-reading', 'true')
+    expect(screen.getByRole('navigation', { name: 'Document outline' })).toBeVisible()
     const panel = screen.getByLabelText('Preview panel')
     Object.defineProperties(panel, { scrollHeight: { value: 1000 }, clientHeight: { value: 400 } })
     fireEvent.scroll(panel, { target: { scrollTop: 300 } })
