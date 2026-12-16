@@ -20,7 +20,8 @@ export function buildFormattedClipboardContent(preview: HTMLElement, selection: 
 
   root.querySelectorAll('button, .code-block-header, .color-preview-swatch, script, style, .mermaid-error > :not(pre)')
     .forEach((node) => node.remove())
-  root.querySelectorAll('.search-match').forEach((node) => node.replaceWith(...Array.from(node.childNodes)))
+  root.querySelectorAll('.search-match, [data-mdview-chapter-title]')
+    .forEach((node) => node.replaceWith(...node.childNodes))
   root.querySelectorAll('.katex').forEach((node) => {
     const latex = node.querySelector('annotation[encoding="application/x-tex"]')?.textContent
       ?? node.querySelector('.katex-html')?.textContent

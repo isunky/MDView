@@ -17,7 +17,8 @@ afterEach(() => {
 describe('formatted clipboard content', () => {
   it('keeps rich structure, styles tables, and omits preview controls and local URLs', () => {
     const preview = createPreview(
-      '<h2 id="title">Summary</h2><p><strong>Bold</strong> <mark class="search-match">match</mark></p>' +
+      '<h2 id="title"><span data-mdview-chapter-title>Summary</span><button>Fold</button></h2>' +
+      '<p><strong>Bold</strong> <mark class="search-match">match</mark></p>' +
       '<ol start="3"><li>Task</li></ol><table><tr><th>Key</th><td>Value</td></tr></table>' +
       '<figure><figcaption class="code-block-header">JS<button>Copy</button></figcaption><pre><code>  let x = 0;</code></pre></figure>' +
       '<a href="file:///C:/private/file.md">Local doc</a><a href="https://example.com">Web</a>',

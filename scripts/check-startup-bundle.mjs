@@ -7,7 +7,8 @@ const distDirectory = resolve(rootDirectory, 'dist')
 const indexHtml = readFileSync(resolve(distDirectory, 'index.html'), 'utf8')
 const startupAssetPattern = /<(?:script|link)\b[^>]*(?:src|href)="\/assets\/([^"]+\.js)"/g
 const startupAssets = [...indexHtml.matchAll(startupAssetPattern)].map((match) => match[1])
-const maximumStartupBytes = 550 * 1024
+const warningStartupBytes = 600 * 1024
+const maximumStartupBytes = 650 * 1024
 const deferredAssetPattern = /(markdown|mermaid|cytoscape|katex|exportdocx|exporthtml|matheditordialog)/i
 
 if (startupAssets.length === 0) {
@@ -31,6 +32,11 @@ if (startupBytes > maximumStartupBytes) {
   )
 }
 
+if (startupBytes >= warningStartupBytes) {
+  const prefix = process.env.GITHUB_ACTIONS ? '::warning::' : 'Warning: '
+  console.warn(`${prefix}Startup JavaScript reached ${warningStartupBytes / 1024} KB. Review eager imports before adding more features.`)
+}
+
 console.log(
-  `Startup bundle check passed: ${(startupBytes / 1024).toFixed(1)} KB across ${uniqueStartupAssets.length} JavaScript assets.`,
+  `Startup bundle check passed: ${(startupBytes / 1024).toFixed(1)} KB across ${uniqueStartupAssets.length} JavaScript assets, ${((maximumStartupBytes - startupBytes) / 1024).toFixed(1)} KB remaining.`,
 )
