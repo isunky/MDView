@@ -1,6 +1,8 @@
 import { ImageUp } from 'lucide-react'
 import {
   forwardRef,
+  lazy,
+  Suspense,
   useImperativeHandle,
   useRef,
   useState,
@@ -8,7 +10,7 @@ import {
   type ClipboardEvent,
   type ReactNode,
 } from 'react'
-import type { MarkdownSyntaxSection } from '../../domain/markdownSyntaxReference'
+import type { MarkdownSyntaxReferenceSource } from '../../domain/markdownSyntaxReference'
 import {
   applyCodeBlock,
   applyHeading,
@@ -30,8 +32,7 @@ import {
   type MarkdownEditorToolbarLabels,
   type ToolbarFormatCommand,
 } from './MarkdownEditorToolbar'
-import { MarkdownSyntaxDialog } from '../dialogs/MarkdownSyntaxDialog'
-import { MathEditorDialog, type MathEditorDialogLabels } from '../dialogs/MathEditorDialog'
+import type { MathEditorDialogLabels } from '../dialogs/MathEditorDialog'
 import { applyMathExpression, findMathExpression, type MathDisplayMode, type MathExpression } from '../../domain/markdownMath'
 import { getTextareaSelection, useEditorHistory } from '../../hooks/useEditorHistory'
 import { useEditorImageInput } from '../../hooks/useEditorImageInput'
@@ -40,6 +41,9 @@ import { navigateTable } from '../../domain/tableEditing'
 import { editLines } from '../../domain/lineEditing'
 import { useShortcutSettings, type ShortcutId } from '../../platform/shortcutSettings'
 
+const MarkdownSyntaxDialog = lazy(async () => ({ default: (await import('../dialogs/MarkdownSyntaxDialog')).MarkdownSyntaxDialog }))
+const MathEditorDialog = lazy(async () => ({ default: (await import('../dialogs/MathEditorDialog')).MathEditorDialog }))
+
 export type MarkdownEditorLabels = MarkdownEditorToolbarLabels & MathEditorDialogLabels & {
   tableHeaderPlaceholder: (column: number) => string
   tableCellPlaceholder: string
@@ -47,7 +51,7 @@ export type MarkdownEditorLabels = MarkdownEditorToolbarLabels & MathEditorDialo
   syntaxReferenceIntro: string
   syntaxReferenceCategories: string
   syntaxReferenceSafetyNote: string
-  syntaxReferenceSections: MarkdownSyntaxSection[]
+  syntaxReferenceSections: MarkdownSyntaxReferenceSource
   copySyntax: (name: string) => string
   copiedSyntax: (name: string) => string
   copySyntaxFailed: string
@@ -104,7 +108,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
   const shortcuts = useShortcutSettings()
   const composingRef = useRef(false)
   const searchMarkerRef = useEditorSearchMarker(textareaRef, searchMatch, value)
-  const [isSyntaxReferenceOpen, setIsSyntaxReferenceOpen] = useState(false)
+  const [syntaxReference, setSyntaxReference] = useState<'unopened' | 'open' | 'closed'>('unopened')
   const [mathEditor, setMathEditor] = useState<{ expression: MathExpression | null; selection: SelectionRange; latex: string; mode: MathDisplayMode } | null>(null)
   const shortcutPlatform = detectShortcutPlatform()
   const { canUndo, canRedo, restore, update, updateSelection, beginComposition, finishComposition } = useEditorHistory({
@@ -335,7 +339,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           onHorizontalRule={runHorizontalRuleCommand}
           onImage={handleImageAction}
           onTable={insertTable}
-          onOpenSyntaxReference={() => setIsSyntaxReferenceOpen(true)}
+          onOpenSyntaxReference={() => setSyntaxReference('open')}
           onOpenMathEditor={openMathEditor}
           imageBusy={isImportingImages}
           imageBusyLabel={imageImportBusyLabel}
@@ -391,8 +395,8 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         </div>
       ) : null}
 
-      <MarkdownSyntaxDialog
-        open={isSyntaxReferenceOpen}
+      {syntaxReference !== 'unopened' ? <Suspense fallback={null}><MarkdownSyntaxDialog
+        open={syntaxReference === 'open'}
         title={t.syntaxReferenceTitle}
         intro={t.syntaxReferenceIntro}
         categoriesLabel={t.syntaxReferenceCategories}
@@ -402,9 +406,9 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         copiedLabel={t.copiedSyntax}
         copyFailedLabel={t.copySyntaxFailed}
         closeLabel={t.closeSyntaxReference}
-        onClose={() => setIsSyntaxReferenceOpen(false)}
-      />
-      {mathEditor ? <MathEditorDialog
+        onClose={() => setSyntaxReference('closed')}
+      /></Suspense> : null}
+      {mathEditor ? <Suspense fallback={null}><MathEditorDialog
         open
         initialLatex={mathEditor.latex}
         initialMode={mathEditor.mode}
@@ -415,7 +419,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           applyEdit(applyMathExpression(value, mathEditor.selection, latex, mode, mathEditor.expression))
           setMathEditor(null)
         }}
-      /> : null}
+      /></Suspense> : null}
     </div>
   )
 })

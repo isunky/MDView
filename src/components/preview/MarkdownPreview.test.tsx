@@ -167,8 +167,10 @@ describe('MarkdownPreview', () => {
   it('folds a chapter and its subsections without folding peers or endnotes', () => {
     const content = 'Intro[^a]\n\n## First\n\nOverview\n\n### Detail\n\nBody\n\n## Next\n\nPeer\n\n[^a]: Endnote'
     const { rerender } = render(<MarkdownPreview content={content} documentKey="one" />)
+    const firstFold = screen.getByRole('button', { name: 'Collapse chapter: First' })
+    expect(firstFold.previousElementSibling).toHaveTextContent('First')
     fireEvent.click(screen.getByRole('button', { name: 'Collapse chapter: Detail' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse chapter: First' }))
+    fireEvent.click(firstFold)
     expect(screen.getByRole('heading', { name: 'First' })).not.toHaveAttribute('data-mdview-fold-hidden')
     expect(screen.getByText('Overview')).toHaveAttribute('data-mdview-fold-hidden')
     expect(screen.getByText('Detail').closest('h3')).toHaveAttribute('data-mdview-fold-hidden')

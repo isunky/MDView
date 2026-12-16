@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { resolveMarkdownSyntaxReference } from './domain/markdownSyntaxReference'
 import {
   APP_LANGUAGE_STORAGE_KEY,
   detectSystemLanguage,
@@ -74,14 +75,14 @@ describe('interface languages', () => {
     expect(catalog.fileMenu).toBe(fileMenu)
     expect(getLoadedTranslation(language)).toBe(catalog)
     expect(await loadTranslation(language)).toBe(catalog)
-    expect(catalog.syntaxReferenceSections.map((section) => [section.id, section.items.map((item) => item.id)]))
-      .toEqual(translations.en.syntaxReferenceSections.map((section) => [section.id, section.items.map((item) => item.id)]))
+    expect(resolveMarkdownSyntaxReference(catalog.syntaxReferenceSections).map((section) => [section.id, section.items.map((item) => item.id)]))
+      .toEqual(resolveMarkdownSyntaxReference(translations.en.syntaxReferenceSections).map((section) => [section.id, section.items.map((item) => item.id)]))
     expect(getLanguageLocale(language)).toBe(language)
   })
 
   it.each(['en', 'zh', 'zh-TW', 'ja', 'ko', 'es'] as const)('includes localized editing tips in %s syntax examples', async (language) => {
     const catalog = await loadTranslation(language)
-    const items = catalog.syntaxReferenceSections.flatMap((section) => section.items)
+    const items = resolveMarkdownSyntaxReference(catalog.syntaxReferenceSections).flatMap((section) => section.items)
     expect(items.find((item) => item.id === 'nested-list')?.description).toMatch(/Alt\/Option.*Shift.*K/)
     expect(items.find((item) => item.id === 'web-link')?.description).toContain('HTTP(S)')
     expect(items.find((item) => item.id === 'table')?.description).toContain('Tab')

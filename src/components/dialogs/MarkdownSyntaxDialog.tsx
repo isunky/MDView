@@ -1,7 +1,7 @@
 import { useDialogFocus } from '../../hooks/useDialogFocus'
 import { Check, Copy, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import type { MarkdownSyntaxSection } from '../../domain/markdownSyntaxReference'
+import { resolveMarkdownSyntaxReference, type MarkdownSyntaxReferenceSource } from '../../domain/markdownSyntaxReference'
 
 export type MarkdownSyntaxDialogProps = {
   open: boolean
@@ -9,7 +9,7 @@ export type MarkdownSyntaxDialogProps = {
   intro: string
   categoriesLabel: string
   safetyNote: string
-  sections: MarkdownSyntaxSection[]
+  sections: MarkdownSyntaxReferenceSource
   copyLabel: (name: string) => string
   copiedLabel: (name: string) => string
   copyFailedLabel: string
@@ -17,7 +17,8 @@ export type MarkdownSyntaxDialogProps = {
   onClose: () => void
 }
 
-export function MarkdownSyntaxDialog({ open, title, intro, categoriesLabel, safetyNote, sections, copyLabel, copiedLabel, copyFailedLabel, closeLabel, onClose }: MarkdownSyntaxDialogProps) {
+export function MarkdownSyntaxDialog({ open, title, intro, categoriesLabel, safetyNote, sections: sectionSource, copyLabel, copiedLabel, copyFailedLabel, closeLabel, onClose }: MarkdownSyntaxDialogProps) {
+  const sections = resolveMarkdownSyntaxReference(sectionSource)
   const [copyStatus, setCopyStatus] = useState<{ itemId: string; state: 'copied' | 'failed'; message: string } | null>(null)
   const [activeSectionId, setActiveSectionId] = useState(sections[0]?.id ?? '')
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)

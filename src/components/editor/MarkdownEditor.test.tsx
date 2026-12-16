@@ -412,7 +412,7 @@ describe('MarkdownEditor', () => {
 
     await user.click(screen.getByRole('button', { name: 'Markdown syntax reference' }))
 
-    expect(screen.getByRole('dialog', { name: 'Markdown syntax reference' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Markdown syntax reference' })).toBeInTheDocument()
     expect(screen.getByRole('tablist', { name: 'Syntax categories' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Basic formatting' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('heading', { name: 'Basic formatting' })).toBeInTheDocument()
@@ -434,7 +434,7 @@ describe('MarkdownEditor', () => {
     const user = userEvent.setup()
     render(<MarkdownEditor value="" onChange={vi.fn()} label="Markdown 源码" t={translations.zh} />)
     await user.click(screen.getByRole('button', { name: 'Markdown 语法参考' }))
-    expect(screen.getByText(/再次点击粗体按钮/)).toBeInTheDocument()
+    expect(await screen.findByText(/再次点击粗体按钮/)).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: '列表与区块' }))
     expect(screen.getByText(/空项按回车可退出/)).toBeInTheDocument()
     expect(screen.getByText(/Shift \+ K 删除行/)).toBeInTheDocument()
@@ -453,7 +453,7 @@ describe('MarkdownEditor', () => {
     render(<MarkdownEditor value="" onChange={vi.fn()} label="Markdown source" t={labels} />)
 
     await user.click(screen.getByRole('button', { name: 'Markdown syntax reference' }))
-    const basicTab = screen.getByRole('tab', { name: 'Basic formatting' })
+    const basicTab = await screen.findByRole('tab', { name: 'Basic formatting' })
     basicTab.focus()
     fireEvent.keyDown(basicTab, { key: 'ArrowRight' })
 
@@ -473,7 +473,7 @@ describe('MarkdownEditor', () => {
     render(<MarkdownEditor value="" onChange={vi.fn()} label="Markdown source" t={labels} />)
 
     await user.click(screen.getByRole('button', { name: 'Markdown syntax reference' }))
-    await user.click(screen.getByRole('tab', { name: 'MDView enhancements' }))
+    await user.click(await screen.findByRole('tab', { name: 'MDView enhancements' }))
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { writeText },

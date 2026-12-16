@@ -8,7 +8,7 @@ const indexHtml = readFileSync(resolve(distDirectory, 'index.html'), 'utf8')
 const startupAssetPattern = /<(?:script|link)\b[^>]*(?:src|href)="\/assets\/([^"]+\.js)"/g
 const startupAssets = [...indexHtml.matchAll(startupAssetPattern)].map((match) => match[1])
 const maximumStartupBytes = 550 * 1024
-const deferredAssetPattern = /(markdown|mermaid|cytoscape|katex|exportdocx|exporthtml)/i
+const deferredAssetPattern = /(markdown|mermaid|cytoscape|katex|exportdocx|exporthtml|matheditordialog)/i
 
 if (startupAssets.length === 0) {
   throw new Error('No startup JavaScript assets were found in dist/index.html.')

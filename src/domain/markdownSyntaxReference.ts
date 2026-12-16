@@ -11,6 +11,12 @@ export type MarkdownSyntaxSection = {
   items: MarkdownSyntaxItem[]
 }
 
+export type MarkdownSyntaxReferenceSource = 'en' | 'zh' | MarkdownSyntaxSection[]
+
+export function resolveMarkdownSyntaxReference(source: MarkdownSyntaxReferenceSource) {
+  return typeof source === 'string' ? markdownSyntaxReference[source] : source
+}
+
 const sharedSyntax = {
   headings: '# Heading 1\n## Heading 2\n### Heading 3',
   bold: '**Bold text**',

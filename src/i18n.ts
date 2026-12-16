@@ -1,4 +1,4 @@
-import { markdownSyntaxReference } from './domain/markdownSyntaxReference'
+import type { MarkdownSyntaxReferenceSource } from './domain/markdownSyntaxReference'
 import { defaultGithubAlertTitles } from './domain/githubAlerts'
 
 export const supportedLanguages = [
@@ -317,7 +317,7 @@ const baseTranslations = {
     syntaxReferenceIntro: 'Common Markdown patterns supported by MDView. Copy an example and adapt it to your document.',
     syntaxReferenceCategories: 'Syntax categories',
     syntaxReferenceSafetyNote: 'HTML is sanitized for safety. Scripts, event handlers, and unsafe embedded content are removed.',
-    syntaxReferenceSections: markdownSyntaxReference.en,
+    syntaxReferenceSections: 'en' as MarkdownSyntaxReferenceSource,
     copySyntax: (name: string) => `Copy ${name} syntax`,
     copiedSyntax: (name: string) => `${name} syntax copied`,
     copySyntaxFailed: 'Unable to copy the syntax example.',
@@ -679,7 +679,7 @@ const baseTranslations = {
     syntaxReferenceIntro: '这里汇总了 MDView 支持的常用 Markdown 写法，可复制示例后按需修改。',
     syntaxReferenceCategories: '语法分类',
     syntaxReferenceSafetyNote: '为保证安全，HTML 会经过过滤，脚本、事件属性和危险的嵌入内容不会被渲染。',
-    syntaxReferenceSections: markdownSyntaxReference.zh,
+    syntaxReferenceSections: 'zh' as MarkdownSyntaxReferenceSource,
     copySyntax: (name: string) => `复制${name}语法`,
     copiedSyntax: (name: string) => `${name}语法已复制`,
     copySyntaxFailed: '无法复制语法示例。',

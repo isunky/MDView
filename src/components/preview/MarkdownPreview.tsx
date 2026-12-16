@@ -60,9 +60,9 @@ function chapterHeading(Tag: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6', labels: Ma
     const titleId = useId()
     if (typeof key !== 'string') return <Tag {...props}>{children}</Tag>
     return <Tag {...props} aria-labelledby={titleId}>
+      <span id={titleId} data-mdview-chapter-title>{children}</span>
       <ChapterFoldButton chapter={key} title={getReactNodeText(children).trim()}
         collapse={labels.collapseChapter} expand={labels.expandChapter} />
-      <span id={titleId} data-mdview-chapter-title>{children}</span>
     </Tag>
   }
 }
