@@ -47,6 +47,30 @@ use startup::collect_opened_files_from_args;
 use system_fonts::list_system_font_families;
 
 struct OpenedFiles(Mutex<Vec<PathBuf>>);
+
+impl OpenedFiles {
+    fn queue_files(&self, files: Vec<PathBuf>) {
+        let mut queue = self.0.lock().expect("opened file state poisoned");
+        for path in files {
+            if is_markdown_path(&path) && !queue.contains(&path) {
+                queue.push(path);
+            }
+        }
+    }
+
+    fn snapshot(&self) -> Vec<PathBuf> {
+        self.0.lock().expect("opened file state poisoned").clone()
+    }
+
+    fn drain_strings(&self) -> Vec<String> {
+        self.0
+            .lock()
+            .expect("opened file state poisoned")
+            .drain(..)
+            .map(|path| path.to_string_lossy().to_string())
+            .collect()
+    }
+}
 struct EdgeDraft(Mutex<Option<String>>);
 
 #[tauri::command]
@@ -199,11 +223,7 @@ impl FileAccessPolicy {
 
 #[tauri::command]
 fn take_opened_files(opened_files: State<'_, OpenedFiles>) -> Vec<String> {
-    let mut files = opened_files.0.lock().expect("opened file state poisoned");
-    files
-        .drain(..)
-        .map(|path| path.to_string_lossy().to_string())
-        .collect()
+    opened_files.drain_strings()
 }
 
 #[tauri::command]
@@ -627,7 +647,6 @@ pub fn run() {
     #[cfg(not(windows))]
     let edge_draft = None;
     let startup_files = collect_opened_files_from_args();
-    let startup_files_for_policy = startup_files.clone();
     let builder = tauri::Builder::default()
         .manage(OpenedFiles(Mutex::new(startup_files)))
         .manage(EdgeDraft(Mutex::new(edge_draft)))
@@ -671,9 +690,8 @@ pub fn run() {
         ])
         .setup(move |app| {
             let policy = FileAccessPolicy::load(app.handle());
-            for path in &startup_files_for_policy {
-                let _ = policy.approve_markdown_file(path);
-            }
+            let queued_files = app.state::<OpenedFiles>().snapshot();
+            let _ = authorize_opened_files(&policy, queued_files);
             let _ = persist_file_access_policy(app.handle(), &policy);
             app.manage(policy);
 
@@ -787,35 +805,52 @@ fn normalize_path_for_policy(path: &Path) -> Result<PathBuf, String> {
     Ok(parent.join(file_name))
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
-fn push_opened_files(app: &AppHandle, files: Vec<PathBuf>) {
-    let authorized_files = if let Some(policy) = app.try_state::<FileAccessPolicy>() {
-        let authorized = files
-            .into_iter()
-            .filter(|path| policy.approve_markdown_file(path).is_ok())
-            .collect::<Vec<_>>();
-        let _ = persist_file_access_policy(app, &policy);
+fn authorize_opened_files(policy: &FileAccessPolicy, files: Vec<PathBuf>) -> Vec<PathBuf> {
+    files
+        .into_iter()
+        .filter(|path| policy.approve_markdown_file(path).is_ok())
+        .collect()
+}
+
+fn buffer_or_authorize_opened_files(
+    opened_files: &OpenedFiles,
+    policy: Option<&FileAccessPolicy>,
+    files: Vec<PathBuf>,
+) -> Vec<PathBuf> {
+    if let Some(policy) = policy {
+        let authorized = authorize_opened_files(policy, files);
+        if !authorized.is_empty() {
+            opened_files.queue_files(authorized.clone());
+        }
         authorized
     } else {
+        opened_files.queue_files(files);
         Vec::new()
+    }
+}
+
+#[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
+fn push_opened_files(app: &AppHandle, files: Vec<PathBuf>) {
+    let Some(opened_files) = app.try_state::<OpenedFiles>() else {
+        return;
     };
+
+    let policy = app.try_state::<FileAccessPolicy>();
+    let authorized_files =
+        buffer_or_authorize_opened_files(&opened_files, policy.as_deref(), files);
 
     if authorized_files.is_empty() {
         return;
+    }
+
+    if let Some(policy) = policy.as_deref() {
+        let _ = persist_file_access_policy(app, policy);
     }
 
     let payload = authorized_files
         .iter()
         .map(|path| path.to_string_lossy().to_string())
         .collect::<Vec<_>>();
-
-    if let Some(opened_files) = app.try_state::<OpenedFiles>() {
-        opened_files
-            .0
-            .lock()
-            .expect("opened file state poisoned")
-            .extend(authorized_files);
-    }
 
     let _ = app.emit("opened-files", payload);
 }
@@ -952,6 +987,57 @@ mod tests {
             FILE_ACCESS_DENIED
         );
         assert!(policy.approve_markdown_file(&text).is_err());
+
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn buffers_opened_markdown_files_until_policy_is_ready_and_rejects_non_markdown() {
+        let root = create_test_directory("opened-buffer");
+        let markdown = root.join("finder.md");
+        let text = root.join("notes.txt");
+        fs::write(&markdown, "# Finder").unwrap();
+        fs::write(&text, "not markdown").unwrap();
+
+        let opened_files = OpenedFiles(Mutex::new(Vec::new()));
+        let emitted =
+            buffer_or_authorize_opened_files(&opened_files, None, vec![markdown.clone(), text]);
+
+        assert!(emitted.is_empty());
+        assert_eq!(opened_files.snapshot(), vec![markdown.clone()]);
+
+        let policy = FileAccessPolicy::default();
+        let authorized = authorize_opened_files(&policy, opened_files.snapshot());
+        assert_eq!(authorized, vec![markdown.clone()]);
+        assert!(policy.is_authorized(&markdown).unwrap());
+        assert_eq!(
+            opened_files.drain_strings(),
+            vec![markdown.to_string_lossy().to_string()]
+        );
+
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn authorizes_and_deduplicates_opened_files_when_policy_is_ready() {
+        let root = create_test_directory("opened-ready");
+        let markdown = root.join("finder.md");
+        fs::write(&markdown, "# Finder").unwrap();
+
+        let opened_files = OpenedFiles(Mutex::new(Vec::new()));
+        let policy = FileAccessPolicy::default();
+        let emitted = buffer_or_authorize_opened_files(
+            &opened_files,
+            Some(&policy),
+            vec![markdown.clone(), markdown.clone()],
+        );
+
+        assert_eq!(emitted.len(), 2);
+        assert!(policy.is_authorized(&markdown).unwrap());
+        assert_eq!(
+            opened_files.drain_strings(),
+            vec![markdown.to_string_lossy().to_string()]
+        );
 
         fs::remove_dir_all(root).unwrap();
     }
