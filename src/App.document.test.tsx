@@ -111,6 +111,41 @@ describe('App', () => {
     })
   })
 
+  it('registers the opened-files listener before reading startup files so cold-start OS events are not missed', async () => {
+    const callOrder: string[] = []
+    let openedFileCallback: ((file: OpenedMarkdownFile) => void) | null = null
+    let resolveStartupRead: ((value: OpenedMarkdownFile | null) => void) | null = null
+
+    const listenForOpenedFiles = vi.fn(async (callback: (file: OpenedMarkdownFile) => void) => {
+      callOrder.push('listenForOpenedFiles')
+      openedFileCallback = callback
+      return null
+    })
+    const readStartupMarkdownFile = vi.fn(() => {
+      callOrder.push('readStartupMarkdownFile')
+      return new Promise<OpenedMarkdownFile | null>((resolve) => {
+        resolveStartupRead = resolve
+      })
+    })
+
+    renderApp({ fileAccess: { ...createFileAccess({ listenForOpenedFiles }), readStartupMarkdownFile } })
+
+    await waitFor(() => {
+      expect(openedFileCallback).not.toBeNull()
+      expect(resolveStartupRead).not.toBeNull()
+    })
+
+    expect(callOrder).toEqual(['listenForOpenedFiles', 'readStartupMarkdownFile'])
+
+    await act(async () => {
+      openedFileCallback?.(file('/tmp/finder-cold-start.md', '# Finder Cold Start'))
+      resolveStartupRead?.(null)
+    })
+
+    expect(await screen.findByRole('heading', { name: 'Finder Cold Start' })).toBeInTheDocument()
+    expect(screen.getByText('finder-cold-start.md')).toBeInTheDocument()
+  })
+
   it('opens a markdown file from the File menu', async () => {
     const user = userEvent.setup()
     renderApp({ fileAccess: createFileAccess({ openFile: file('/tmp/readme.md', '# Readme') }) })

@@ -163,13 +163,31 @@ export function useDocumentController({
     let unlisten: (() => void) | null = null
 
     async function initialize() {
+      let openedViaListenerPath: string | null = null
+
       try {
+        // Register the OS open-file listener before draining startup files so
+        // late cold-start events (such as macOS RunEvent::Opened) cannot fall
+        // into the gap between take_opened_files and listen("opened-files").
+        const dispose = await fileAccess.listenForOpenedFiles(async (file) => {
+          openedViaListenerPath = file.path
+          if (await canDiscardUnsavedChanges()) loadFile(file, true)
+        })
+        if (disposed) {
+          dispose?.()
+          return
+        }
+        unlisten = dispose
+
         if (startupReadRef.current?.source !== fileAccess) {
           startupReadRef.current = { source: fileAccess, result: fileAccess.readStartupMarkdownFile() }
         }
         const startupFile = await startupReadRef.current.result
         if (!disposed && startupFile) {
           startupReadRef.current.result = Promise.resolve(null)
+          if (startupFile.path !== null && openedViaListenerPath === startupFile.path) {
+            return
+          }
           // A file explicitly passed by the operating system takes priority over an older draft.
           if (startupFile.path === null) {
             startDraftSession()
@@ -185,16 +203,6 @@ export function useDocumentController({
           setIsStartupResolved(true)
         }
       }
-
-      const dispose = await fileAccess.listenForOpenedFiles(async (file) => {
-        if (await canDiscardUnsavedChanges()) loadFile(file, true)
-      })
-      if (disposed) {
-        dispose?.()
-        return
-      }
-
-      unlisten = dispose
     }
 
     void initialize()

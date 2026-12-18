@@ -262,6 +262,7 @@ export const tauriFileAccess: FileAccess = {
         return
       }
 
+      await invoke<string[]>('take_opened_files')
       callback(await invoke<OpenedMarkdownFile>('open_markdown_file_at_path', { path }))
     })
   },
